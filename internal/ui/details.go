@@ -142,7 +142,7 @@ func (m *DetailsPanelModel) updatePanel() {
 	if len(m.pkg.Conflicts) > 0 {
 		fmt.Fprintf(&b, "\nConflicts:\n")
 		for _, c := range m.pkg.Conflicts {
-			if p := brew.GetPackage(c); p != nil {
+			if p := brew.GetPackage(c, m.pkg.IsCask); p != nil {
 				fmt.Fprintf(&b, "  %s %s\n", formatStatusSymbol(p), c)
 			}
 		}
@@ -151,16 +151,16 @@ func (m *DetailsPanelModel) updatePanel() {
 	if len(m.pkg.Dependencies) > 0 {
 		fmt.Fprintf(&b, "\nDependencies:\n")
 		for _, dep := range m.pkg.Dependencies {
-			depPkg := brew.GetPackage(dep)
+			depPkg := brew.GetPackage(dep, m.pkg.IsCask)
 			if depPkg == nil {
 				continue
 			}
 			fmt.Fprintf(&b, "  %s %s\n", formatStatusSymbol(depPkg), dep)
 			if depPkg.InstallStatus == data.Uninstalled {
 				// For uninstalled dependencies, show all recursive uninstalled dependencies
-				recursiveDeps := util.SortAndUniq(brew.GetRecursiveMissingDeps(dep))
+				recursiveDeps := util.SortAndUniq(brew.GetRecursiveMissingDeps(dep, depPkg.IsCask))
 				for _, d := range recursiveDeps {
-					if p := brew.GetPackage(d); p != nil && p.InstallStatus == data.Uninstalled {
+					if p := brew.GetPackage(d, depPkg.IsCask); p != nil && p.InstallStatus == data.Uninstalled {
 						fmt.Fprintf(&b, "    %s %s\n", formatStatusSymbol(p), d)
 					}
 				}
@@ -171,7 +171,7 @@ func (m *DetailsPanelModel) updatePanel() {
 	if len(m.pkg.BuildDependencies) > 0 {
 		fmt.Fprintf(&b, "\nBuild dependencies:\n")
 		for _, dep := range m.pkg.BuildDependencies {
-			if p := brew.GetPackage(dep); p != nil {
+			if p := brew.GetPackage(dep, false); p != nil {
 				fmt.Fprintf(&b, "  %s %s\n", formatStatusSymbol(p), dep)
 			}
 		}
@@ -180,16 +180,16 @@ func (m *DetailsPanelModel) updatePanel() {
 	if len(m.pkg.Dependents) > 0 {
 		fmt.Fprintf(&b, "\nRequired By:\n")
 		for _, dep := range m.pkg.Dependents {
-			depPkg := brew.GetPackage(dep)
+			depPkg := brew.GetPackage(dep, m.pkg.IsCask)
 			if depPkg == nil {
 				continue
 			}
 			fmt.Fprintf(&b, "  %s %s\n", formatStatusSymbol(depPkg), dep)
 			if depPkg.InstallStatus != data.Uninstalled {
 				// For installed dependents, show all recursive explicitly installed dependents
-				recursiveDependents := util.SortAndUniq(brew.GetRecursiveInstalledDependents(dep))
+				recursiveDependents := util.SortAndUniq(brew.GetRecursiveInstalledDependents(dep, depPkg.IsCask))
 				for _, d := range recursiveDependents {
-					if p := brew.GetPackage(d); p != nil && p.InstallStatus == data.ExplicitlyInstalled {
+					if p := brew.GetPackage(d, depPkg.IsCask); p != nil && p.InstallStatus == data.ExplicitlyInstalled {
 						fmt.Fprintf(&b, "    %s %s\n", formatStatusSymbol(p), d)
 					}
 				}

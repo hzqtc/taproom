@@ -17,7 +17,11 @@ import (
 )
 
 // Holding all packages
-var allBrewPackages []*data.Package
+var (
+	allBrewPackages []*data.Package
+	formulaPackages map[string]*data.Package
+	caskPackages    map[string]*data.Package
+)
 
 type DataLoadedMsg struct {
 	Packages []*data.Package
@@ -194,6 +198,16 @@ func processAllData(
 	sort.Slice(packages, func(i, j int) bool {
 		return packages[i].Name < packages[j].Name
 	})
+
+	formulaPackages = make(map[string]*data.Package)
+	caskPackages = make(map[string]*data.Package)
+	for _, pkg := range packages {
+		if pkg.IsCask {
+			caskPackages[pkg.Name] = pkg
+		} else {
+			formulaPackages[pkg.Name] = pkg
+		}
+	}
 
 	return packages
 }
@@ -422,17 +436,17 @@ func updateInstallInfo(pkg *data.Package, inst *installInfo) *data.Package {
 	return pkg
 }
 
-func GetPackage(name string) *data.Package {
-	// allBrewPackages is sorted by name
-	index := sort.Search(len(allBrewPackages), func(i int) bool {
-		return allBrewPackages[i].Name >= name
-	})
-
-	if index < len(allBrewPackages) && allBrewPackages[index].Name == name {
-		return allBrewPackages[index]
+func GetPackage(name string, preferCask bool) *data.Package {
+	if preferCask {
+		if pkg, ok := caskPackages[name]; ok {
+			return pkg
+		}
+		return formulaPackages[name]
 	}
-
-	return nil
+	if pkg, ok := formulaPackages[name]; ok {
+		return pkg
+	}
+	return caskPackages[name]
 }
 
 func GetOutdatedPackages() []*data.Package {
@@ -446,17 +460,17 @@ func GetOutdatedPackages() []*data.Package {
 }
 
 // Recursively find uninstalled dependencies
-func GetRecursiveMissingDeps(pkgName string) []string {
-	return getRecursiveMissingDeps(pkgName, make(map[string]bool))
+func GetRecursiveMissingDeps(pkgName string, isCask bool) []string {
+	return getRecursiveMissingDeps(pkgName, isCask, make(map[string]bool))
 }
 
-func getRecursiveMissingDeps(pkgName string, visited map[string]bool) []string {
+func getRecursiveMissingDeps(pkgName string, isCask bool, visited map[string]bool) []string {
 	if visited[pkgName] {
 		return nil
 	}
 	visited[pkgName] = true
 
-	pkg := GetPackage(pkgName)
+	pkg := GetPackage(pkgName, isCask)
 	if pkg == nil || pkg.InstallStatus != data.Uninstalled {
 		return nil
 	}
@@ -464,23 +478,23 @@ func getRecursiveMissingDeps(pkgName string, visited map[string]bool) []string {
 	deps := make([]string, 0, len(pkg.Dependencies))
 	for _, dep := range pkg.Dependencies {
 		deps = append(deps, dep)
-		deps = append(deps, getRecursiveMissingDeps(dep, visited)...)
+		deps = append(deps, getRecursiveMissingDeps(dep, pkg.IsCask, visited)...)
 	}
 	return deps
 }
 
 // Recursively find installed dependents
-func GetRecursiveInstalledDependents(pkgName string) []string {
-	return getRecursiveInstalledDependents(pkgName, make(map[string]bool))
+func GetRecursiveInstalledDependents(pkgName string, isCask bool) []string {
+	return getRecursiveInstalledDependents(pkgName, isCask, make(map[string]bool))
 }
 
-func getRecursiveInstalledDependents(pkgName string, visited map[string]bool) []string {
+func getRecursiveInstalledDependents(pkgName string, isCask bool, visited map[string]bool) []string {
 	if visited[pkgName] {
 		return nil
 	}
 	visited[pkgName] = true
 
-	pkg := GetPackage(pkgName)
+	pkg := GetPackage(pkgName, isCask)
 	if pkg == nil || pkg.InstallStatus == data.Uninstalled {
 		return nil
 	}
@@ -488,7 +502,7 @@ func getRecursiveInstalledDependents(pkgName string, visited map[string]bool) []
 	deps := make([]string, 0, len(pkg.Dependents))
 	for _, dep := range pkg.Dependents {
 		deps = append(deps, dep)
-		deps = append(deps, getRecursiveInstalledDependents(dep, visited)...)
+		deps = append(deps, getRecursiveInstalledDependents(dep, pkg.IsCask, visited)...)
 	}
 	return deps
 }

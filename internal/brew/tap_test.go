@@ -231,3 +231,26 @@ func TestFetchBrewInfoBatchSkipsBrokenEntries(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+func TestGetPackageFormulaCaskCollision(t *testing.T) {
+	pkgs := internalPackages{
+		Formulae: map[string]*apiFormula{
+			"docker": {Desc: "Docker formula", StableVersion: "27.0.0"},
+		},
+		Casks: map[string]*apiCask{
+			"docker": {Desc: "Docker cask", Version: "4.0.0"},
+		},
+	}
+
+	processAllData(pkgs, brewInfoV2{}, apiFormulaAnalytics{}, apiCaskAnalytics{}, nil, nil)
+
+	formula := GetPackage("docker", false)
+	if formula == nil || formula.IsCask || formula.Desc != "Docker formula" {
+		t.Errorf("GetPackage(\"docker\", false) = %+v, want Docker formula", formula)
+	}
+
+	cask := GetPackage("docker", true)
+	if cask == nil || !cask.IsCask || cask.Desc != "Docker cask" {
+		t.Errorf("GetPackage(\"docker\", true) = %+v, want Docker cask", cask)
+	}
+}
