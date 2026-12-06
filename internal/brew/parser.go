@@ -107,25 +107,6 @@ func formatLicenseExpression(expr any, bracket bool, hashType string) string {
 	}
 }
 
-type stableUrlArgs []string
-
-func (s *stableUrlArgs) UnmarshalJSON(data []byte) error {
-	var raw []json.RawMessage
-	if err := json.Unmarshal(data, &raw); err != nil {
-		return err
-	}
-
-	var result []string
-	for _, item := range raw {
-		var str string
-		if err := json.Unmarshal(item, &str); err == nil {
-			result = append(result, str)
-		}
-	}
-	*s = result
-	return nil
-}
-
 type conflictsList []string
 
 func (c *conflictsList) UnmarshalJSON(data []byte) error {
@@ -153,8 +134,6 @@ type apiFormula struct {
 	Homepage           string        `json:"homepage"`
 	StableVersion      string        `json:"stable_version"`
 	Revision           int           `json:"revision"`
-	StableUrlArgs      stableUrlArgs `json:"stable_url_args"`
-	HeadUrlArgs        stableUrlArgs `json:"head_url_args"`
 	License            license       `json:"license"`
 	StableDependencies []dependency  `json:"stable_dependencies"`
 	Conflicts          conflictsList `json:"conflicts"`
@@ -229,15 +208,7 @@ type brewInfoFormula struct {
 	Versions struct {
 		Stable string `json:"stable"`
 	} `json:"versions"`
-	Revision int `json:"revision"`
-	Urls     struct {
-		Stable struct {
-			Url string `json:"url"`
-		} `json:"stable"`
-		Head struct {
-			Url string `json:"url"`
-		} `json:"head"`
-	} `json:"urls"`
+	Revision          int      `json:"revision"`
 	Dependencies      []string `json:"dependencies"`
 	BuildDependencies []string `json:"build_dependencies"`
 	ConflictsWith     []string `json:"conflicts_with"`

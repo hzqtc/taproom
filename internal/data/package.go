@@ -42,7 +42,6 @@ type Package struct {
 	InstalledRevision int
 	Desc              string
 	Homepage          string
-	Urls              []string
 	License           string
 	Dependencies      []string
 	BuildDependencies []string

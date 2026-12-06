@@ -233,14 +233,6 @@ func mapInstallInfo(info []*installInfo) map[string]*installInfo {
 }
 
 func packageFromTapFormula(name string, f *brewInfoFormula, installs90d int, inst *installInfo) *data.Package {
-	var urls []string
-	if f.Urls.Stable.Url != "" {
-		urls = append(urls, f.Urls.Stable.Url)
-	}
-	if f.Urls.Head.Url != "" {
-		urls = append(urls, f.Urls.Head.Url)
-	}
-
 	pkg := data.Package{
 		Name:              name,
 		Aliases:           util.SortAndUniq(slices.Clone(f.Aliases)),
@@ -249,7 +241,6 @@ func packageFromTapFormula(name string, f *brewInfoFormula, installs90d int, ins
 		Revision:          f.Revision,
 		Desc:              f.Desc,
 		Homepage:          f.Homepage,
-		Urls:              urls,
 		License:           f.License,
 		Dependencies:      util.Sort(slices.Clone(f.Dependencies)),
 		BuildDependencies: util.Sort(slices.Clone(f.BuildDependencies)),
@@ -276,18 +267,12 @@ func packageFromTapFormula(name string, f *brewInfoFormula, installs90d int, ins
 }
 
 func packageFromTapCask(name string, c *brewInfoCask, installs90d int, inst *installInfo) *data.Package {
-	var urls []string
-	if c.Url != "" {
-		urls = []string{c.Url}
-	}
-
 	pkg := data.Package{
 		Name:             name,
 		Tap:              c.Tap,
 		Version:          c.Version,
 		Desc:             c.Desc,
 		Homepage:         c.Homepage,
-		Urls:             urls,
 		License:          "N/A",
 		Dependencies:     util.Sort(append(slices.Clone(c.DependsOn.Formula), c.DependsOn.Cask...)),
 		Conflicts:        util.Sort(append(slices.Clone(c.ConflictsWith.Formula), c.ConflictsWith.Cask...)),
@@ -325,14 +310,6 @@ func packageFromFormula(name string, aliases []string, f *apiFormula, installs90
 		}
 	}
 
-	var urls []string
-	if len(f.StableUrlArgs) > 0 {
-		urls = append(urls, f.StableUrlArgs[0])
-	}
-	if len(f.HeadUrlArgs) > 0 {
-		urls = append(urls, f.HeadUrlArgs[0])
-	}
-
 	allAliases := util.SortAndUniq(append(aliases, f.Aliases...))
 
 	pkg := data.Package{
@@ -343,7 +320,6 @@ func packageFromFormula(name string, aliases []string, f *apiFormula, installs90
 		Revision:          f.Revision,
 		Desc:              f.Desc,
 		Homepage:          f.Homepage,
-		Urls:              urls,
 		License:           string(f.License),
 		Dependencies:      util.Sort(deps),
 		BuildDependencies: util.Sort(buildDeps),
@@ -377,7 +353,6 @@ func packageFromCask(name string, c *apiCask, installs90d int, inst *installInfo
 		Version:      c.Version,
 		Desc:         c.Desc,
 		Homepage:     c.Homepage,
-		Urls:         c.UrlArgs,
 		License:      "N/A",
 		Dependencies: util.Sort(append(c.DependsOnArgs.Formula, c.DependsOnArgs.Cask...)),
 		Conflicts:    util.Sort(append(c.Conflicts.Formula, c.Conflicts.Cask...)),
