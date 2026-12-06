@@ -3,6 +3,7 @@ package ui
 import (
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/spf13/pflag"
 )
 
@@ -12,7 +13,7 @@ type FilterChangedMsg struct {
 
 type FilterViewModel struct {
 	fg    filterGroup
-	width int
+	style lipgloss.Style
 
 	filterAll         key.Binding
 	filterFormulae    key.Binding
@@ -33,10 +34,6 @@ var flagFilters = pflag.StringSliceP(
 		"(Installed, Expl. Installed, Uninstalled); Uninstalled also conflicts with Outdated.",
 )
 
-var filterStyle = baseStyle.
-	Padding(0, 1).
-	Margin(1, 0)
-
 func NewFilterViewModel() FilterViewModel {
 	fg, err := parseFilterGroup(*flagFilters)
 	if err != nil {
@@ -45,6 +42,7 @@ func NewFilterViewModel() FilterViewModel {
 
 	return FilterViewModel{
 		fg:                fg,
+		style:             baseStyle.Padding(0, 1).Margin(1, 0),
 		filterAll:         key.NewBinding(key.WithKeys("a")),
 		filterFormulae:    key.NewBinding(key.WithKeys("f")),
 		filterCasks:       key.NewBinding(key.WithKeys("c")),
@@ -96,11 +94,11 @@ func (m *FilterViewModel) sendFilterChangedMsg() tea.Cmd {
 }
 
 func (m FilterViewModel) View() string {
-	return filterStyle.Render(m.fg.String())
+	return m.style.Render(m.fg.String())
 }
 
 func (m *FilterViewModel) SetWidth(w int) {
-	filterStyle = filterStyle.
+	m.style = m.style.
 		BorderStyle(getRoundedBorderWithTitle("Filters", w)).
 		Width(w)
 }

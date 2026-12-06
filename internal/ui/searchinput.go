@@ -4,6 +4,7 @@ import (
 	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 )
 
 type SearchMsg struct {
@@ -13,10 +14,8 @@ type SearchMsg struct {
 type SearchInputModel struct {
 	input  textinput.Model
 	cancel key.Binding
+	style  lipgloss.Style
 }
-
-var searchStyle = baseStyle.
-	Margin(1 /* top */, 0 /* horizontal */, 0 /* bottom */)
 
 func NewSearchInputModel() SearchInputModel {
 	searchInput := textinput.New()
@@ -25,6 +24,7 @@ func NewSearchInputModel() SearchInputModel {
 	return SearchInputModel{
 		input:  searchInput,
 		cancel: key.NewBinding(key.WithKeys("esc")),
+		style:  baseStyle.Margin(1 /* top */, 0 /* horizontal */, 0 /* bottom */),
 	}
 }
 
@@ -52,7 +52,7 @@ func (m *SearchInputModel) sendSearchMsg() tea.Cmd {
 }
 
 func (m SearchInputModel) View() string {
-	return searchStyle.Render(m.input.View())
+	return m.style.Render(m.input.View())
 }
 
 func (m *SearchInputModel) SetWidth(w int) {
@@ -62,9 +62,9 @@ func (m *SearchInputModel) SetWidth(w int) {
 func (m *SearchInputModel) SetFocused(f bool) {
 	if f {
 		m.input.Focus()
-		searchStyle = searchStyle.BorderForeground(focusedBorderColor)
+		m.style = m.style.BorderForeground(focusedBorderColor)
 	} else {
 		m.input.Blur()
-		searchStyle = searchStyle.BorderForeground(borderColor)
+		m.style = m.style.BorderForeground(borderColor)
 	}
 }

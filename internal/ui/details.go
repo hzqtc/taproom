@@ -17,12 +17,10 @@ type DetailsPanelModel struct {
 	pkg     *data.Package
 	content string
 	vp      viewport.Model
+	style   lipgloss.Style
 }
 
 var (
-	detailPanelStyle = baseStyle.
-				Padding(0, 1)
-
 	headerStyle = lipgloss.NewStyle().
 			Foreground(highlightColor).
 			Bold(true)
@@ -54,7 +52,9 @@ const (
 )
 
 func NewDetailsPanelModel() DetailsPanelModel {
-	return DetailsPanelModel{}
+	return DetailsPanelModel{
+		style: baseStyle.Padding(0, 1),
+	}
 }
 
 func (m *DetailsPanelModel) SetDimension(width, height int) {
@@ -70,9 +70,9 @@ func (m *DetailsPanelModel) SetPackage(pkg *data.Package) {
 
 func (m *DetailsPanelModel) SetFocused(focused bool) {
 	if focused {
-		detailPanelStyle = detailPanelStyle.BorderForeground(focusedBorderColor)
+		m.style = m.style.BorderForeground(focusedBorderColor)
 	} else {
-		detailPanelStyle = detailPanelStyle.BorderForeground(borderColor)
+		m.style = m.style.BorderForeground(borderColor)
 	}
 }
 
@@ -83,9 +83,9 @@ func (m DetailsPanelModel) Update(msg tea.Msg) (DetailsPanelModel, tea.Cmd) {
 }
 
 func (m DetailsPanelModel) View() string {
-	detailPanelStyle = detailPanelStyle.
-		BorderStyle(getRoundedBorderWithTitle("Details", m.vp.Width+2))
-	return detailPanelStyle.Render(m.vp.View())
+	return m.style.
+		BorderStyle(getRoundedBorderWithTitle("Details", m.vp.Width+2)).
+		Render(m.vp.View())
 }
 
 func formatStatus(pkg *data.Package) string {

@@ -17,13 +17,14 @@ type StatsModel struct {
 	installedCasksNum       int
 	formulaeSize            int64
 	casksSize               int64
+	style                   lipgloss.Style
 }
 
-var statsStyle = lipgloss.NewStyle().
-	Padding(1 /* top */, 2 /* horizontal */, 0 /* bottom */)
-
 func NewStatsModel() StatsModel {
-	return StatsModel{}
+	return StatsModel{
+		style: lipgloss.NewStyle().
+			Padding(1 /* top */, 2 /* horizontal */, 0 /* bottom */),
+	}
 }
 
 func (m *StatsModel) SetPackages(pkgs []*data.Package) {
@@ -65,11 +66,11 @@ func (m *StatsModel) Refresh() {
 }
 
 func (m *StatsModel) SetWidth(w int) {
-	statsStyle = statsStyle.Width(w)
+	m.style = m.style.Width(w)
 }
 
 func (m StatsModel) View() string {
-	return statsStyle.Render(
+	return m.style.Render(
 		fmt.Sprintf(
 			"%s Formulae available | %s Casks available | %s Formulae (incl. %s deps) installed taking %s | %s Casks installed taking %s",
 			keyStyle.Render(fmt.Sprintf("%d", m.formulaeNum)),

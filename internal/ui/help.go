@@ -8,17 +8,18 @@ import (
 )
 
 type HelpModel struct {
+	style lipgloss.Style
 }
 
-var helpStyle = lipgloss.NewStyle().
-	Padding(1 /* top */, 2 /* horizontal */, 0 /* bottom */)
-
 func NewHelpModel() HelpModel {
-	return HelpModel{}
+	return HelpModel{
+		style: lipgloss.NewStyle().
+			Padding(1 /* top */, 2 /* horizontal */, 0 /* bottom */),
+	}
 }
 
 func (m *HelpModel) SetWidth(w int) {
-	helpStyle = helpStyle.Width(w)
+	m.style = m.style.Width(w)
 }
 
 func (m HelpModel) View() string {
@@ -92,5 +93,5 @@ func (m HelpModel) View() string {
 	fmt.Fprintf(&b, "%s", keyStyle.Render("L"))
 	fmt.Fprintf(&b, ": cleanup")
 
-	return helpStyle.Render(b.String())
+	return m.style.Render(b.String())
 }

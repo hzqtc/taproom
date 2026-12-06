@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/bubbles/table"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/spf13/pflag"
 )
 
@@ -40,10 +41,6 @@ var MaxTableWidth = func() int {
 	return maxWidth + tableAdditionalWidth // Allow table to expand up to the additional width
 }()
 
-var (
-	tableStyle = baseStyle.BorderForeground(focusedBorderColor)
-)
-
 type TableSelectionChangedMsg struct {
 	Selected *data.Package
 }
@@ -54,6 +51,7 @@ type PackageTableModel struct {
 
 	// UI component
 	table table.Model
+	style lipgloss.Style
 
 	// State
 	sortColumn     packageTableColumn
@@ -108,6 +106,7 @@ func NewPackageTableModel() PackageTableModel {
 
 	return PackageTableModel{
 		table:      tbl,
+		style:      baseStyle.BorderForeground(focusedBorderColor),
 		sortColumn: sortCol,
 		columns:    columns,
 		sortNext:   key.NewBinding(key.WithKeys("s")),
@@ -150,7 +149,7 @@ func (m PackageTableModel) Update(msg tea.Msg) (PackageTableModel, tea.Cmd) {
 }
 
 func (m PackageTableModel) View() string {
-	return tableStyle.Render(m.table.View())
+	return m.style.Render(m.table.View())
 }
 
 func (m *PackageTableModel) SetDimensions(width, height int) {
@@ -177,9 +176,9 @@ func (m *PackageTableModel) Packages() []*data.Package {
 
 func (m *PackageTableModel) SetFocused(focused bool) {
 	if focused {
-		tableStyle = tableStyle.BorderForeground(focusedBorderColor)
+		m.style = m.style.BorderForeground(focusedBorderColor)
 	} else {
-		tableStyle = tableStyle.BorderForeground(borderColor)
+		m.style = m.style.BorderForeground(borderColor)
 	}
 }
 

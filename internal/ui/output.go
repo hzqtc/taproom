@@ -1,20 +1,25 @@
 package ui
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/charmbracelet/lipgloss"
+)
 
 type OutputModel struct {
 	lines    []string
 	hasError bool
+	style    lipgloss.Style
 }
-
-var outputStyle = baseStyle.
-	Margin(1 /* top */, 0 /* horizontal */, 0 /* bottom */).
-	Padding(0, 1)
 
 const outputMaxLines = 10
 
 func NewOutputModel() OutputModel {
-	return OutputModel{}
+	return OutputModel{
+		style: baseStyle.
+			Margin(1 /* top */, 0 /* horizontal */, 0 /* bottom */).
+			Padding(0, 1),
+	}
 }
 
 func (m *OutputModel) Clear() {
@@ -31,7 +36,7 @@ func (m *OutputModel) SetError() {
 }
 
 func (m *OutputModel) SetWidth(w int) {
-	outputStyle = outputStyle.Width(w)
+	m.style = m.style.Width(w)
 }
 
 func (m OutputModel) View() string {
@@ -47,8 +52,8 @@ func (m OutputModel) View() string {
 	}
 
 	if m.hasError {
-		return outputStyle.BorderForeground(errBorderColor).Render(output)
+		return m.style.BorderForeground(errBorderColor).Render(output)
 	} else {
-		return outputStyle.Render(output)
+		return m.style.Render(output)
 	}
 }
