@@ -16,8 +16,18 @@ const (
 )
 
 var (
-	versionRegex = regexp.MustCompile(`v?(\d+(?:\.\d+)*[a-zA-Z0-9\-\.]*)`)
-	sourceExts   = []string{".tar.gz", ".tar.xz", ".tar.bz2", ".tgz", ".zip"}
+	versionRegex       = regexp.MustCompile(`v?(\d+(?:\.\d+)*[a-zA-Z0-9\-\.]*)`)
+	sourceExts         = []string{".tar.gz", ".tar.xz", ".tar.bz2", ".tgz", ".zip"}
+	tapVersionRe       = regexp.MustCompile(`version\s+["']([^"']+)["']`)
+	tapVersionLatestRe = regexp.MustCompile(`version\s+:latest`)
+	tapTagRe           = regexp.MustCompile(`tag:\s+["']([^"']+)["']`)
+	tapRevisionRe      = regexp.MustCompile(`revision\s+([0-9]+)`)
+	tapDescRe          = regexp.MustCompile(`desc\s+["']([^"']+)["']`)
+	tapHomepageRe      = regexp.MustCompile(`homepage\s+["']([^"']+)["']`)
+	tapUrlRe           = regexp.MustCompile(`url\s+["']([^"']+)["']`)
+	tapLicenseRe       = regexp.MustCompile(`license\s+["']([^"']+)["']`)
+	tapDepRe           = regexp.MustCompile(`depends_on\s+["']([^"']+)["'](?:\s*=>\s*(.*))?`)
+	tapConflictRe      = regexp.MustCompile(`conflicts_with\s+["']([^"']+)["']`)
 )
 
 // Get a package from locally cloned custom tap data (*.rb files)
@@ -39,35 +49,34 @@ func getCustomTapPackage(info *installInfo) (*data.Package, error) {
 	content := string(bytes)
 
 	// Version
-	if m := regexp.MustCompile(`version\s+["']([^"']+)["']`).FindStringSubmatch(content); m != nil {
+	if m := tapVersionRe.FindStringSubmatch(content); m != nil {
 		pkg.Version = m[1]
 	}
-	if m := regexp.MustCompile(`version\s+:latest`).FindStringSubmatch(content); m != nil {
+	if m := tapVersionLatestRe.FindStringSubmatch(content); m != nil {
 		// Special case for "version :latest"
 		pkg.Version = "latest"
 	}
-	if m := regexp.MustCompile(`tag:\s+["']([^"']+)["']`).FindStringSubmatch(content); m != nil {
+	if m := tapTagRe.FindStringSubmatch(content); m != nil {
 		pkg.Version = normalizeVersion(m[1])
 	}
 
 	// Revision
-	if m := regexp.MustCompile(`revision\s+([0-9]+)`).FindStringSubmatch(content); m != nil {
+	if m := tapRevisionRe.FindStringSubmatch(content); m != nil {
 		pkg.Revision, _ = strconv.Atoi(m[1])
 	}
 
 	// Desc
-	if m := regexp.MustCompile(`desc\s+["']([^"']+)["']`).FindStringSubmatch(content); m != nil {
+	if m := tapDescRe.FindStringSubmatch(content); m != nil {
 		pkg.Desc = m[1]
 	}
 
 	// Homepage
-	if m := regexp.MustCompile(`homepage\s+["']([^"']+)["']`).FindStringSubmatch(content); m != nil {
+	if m := tapHomepageRe.FindStringSubmatch(content); m != nil {
 		pkg.Homepage = m[1]
 	}
 
 	// Urls
-	urlRe := regexp.MustCompile(`url\s+["']([^"']+)["']`)
-	for _, m := range urlRe.FindAllStringSubmatch(content, -1) {
+	for _, m := range tapUrlRe.FindAllStringSubmatch(content, -1) {
 		url := m[1]
 		pkg.Urls = append(pkg.Urls, url)
 
@@ -80,14 +89,13 @@ func getCustomTapPackage(info *installInfo) (*data.Package, error) {
 	}
 
 	// License
-	if m := regexp.MustCompile(`license\s+["']([^"']+)["']`).FindStringSubmatch(content); m != nil {
+	if m := tapLicenseRe.FindStringSubmatch(content); m != nil {
 		pkg.License = m[1]
 	}
 
 	// Dependencies
 	// TODO: support parsing cask dependencies
-	depRe := regexp.MustCompile(`depends_on\s+["']([^"']+)["'](?:\s*=>\s*(.*))?`)
-	for _, m := range depRe.FindAllStringSubmatch(content, -1) {
+	for _, m := range tapDepRe.FindAllStringSubmatch(content, -1) {
 		name := m[1]
 		attrs := m[2]
 
@@ -100,8 +108,7 @@ func getCustomTapPackage(info *installInfo) (*data.Package, error) {
 
 	// Conflicts
 	// TODO: support parsing cask conflicts
-	conflictRe := regexp.MustCompile(`conflicts_with\s+["']([^"']+)["']`)
-	for _, m := range conflictRe.FindAllStringSubmatch(content, -1) {
+	for _, m := range tapConflictRe.FindAllStringSubmatch(content, -1) {
 		pkg.Conflicts = append(pkg.Conflicts, m[1])
 	}
 
