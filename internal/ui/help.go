@@ -18,7 +18,7 @@ func NewHelpModel() HelpModel {
 }
 
 func (m *HelpModel) SetWidth(w int) {
-	headerStyle = headerStyle.Width(w)
+	helpStyle = helpStyle.Width(w)
 }
 
 func (m HelpModel) View() string {
