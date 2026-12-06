@@ -111,8 +111,8 @@ func execute(BrewCommand BrewCommand, pkgs []*data.Package, args ...string) tea.
 				feedOutput(ch, stderr)
 			}()
 
-			cmdErr := cmd.Wait()
 			wg.Wait()
+			cmdErr := cmd.Wait()
 			ch <- CommandFinishMsg{Err: cmdErr, Command: BrewCommand, Pkgs: pkgs}
 		}()
 
