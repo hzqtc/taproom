@@ -235,7 +235,9 @@ func (m *model) handleTableKeys(msg tea.KeyMsg) tea.Cmd {
 			cmd = brew.UnpinPackage(selectedPkg)
 		}
 	case key.Matches(msg, m.keys.CleanUp):
-		cmd = brew.Cleanup()
+		if !m.isExecuting {
+			cmd = brew.Cleanup()
+		}
 
 	default:
 		m.filterView, cmd = m.filterView.Update(msg)
