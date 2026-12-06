@@ -217,24 +217,30 @@ func (m *PackageTableModel) isColumnVisible(c packageTableColumn) bool {
 
 func (m *PackageTableModel) sortNextColumn() {
 	newCol := m.sortColumn.nextColumn()
-	for !m.isColumnVisible(newCol) || !newCol.sortable() {
+	for range int(totalNumColumns) {
+		if m.isColumnVisible(newCol) && newCol.sortable() {
+			m.sortColumn = newCol
+			// Needs to update column because sorting indicator changed
+			m.updateColumns()
+			m.sortRows()
+			return
+		}
 		newCol = newCol.nextColumn()
 	}
-	m.sortColumn = newCol
-	// Needs to update column because sorting indicator changed
-	m.updateColumns()
-	m.sortRows()
 }
 
 func (m *PackageTableModel) sortPrevColumn() {
 	newCol := m.sortColumn.prevColumn()
-	for !m.isColumnVisible(newCol) || !newCol.sortable() {
+	for range int(totalNumColumns) {
+		if m.isColumnVisible(newCol) && newCol.sortable() {
+			m.sortColumn = newCol
+			// Needs to update column because sorting indicator changed
+			m.updateColumns()
+			m.sortRows()
+			return
+		}
 		newCol = newCol.prevColumn()
 	}
-	m.sortColumn = newCol
-	// Needs to update column because sorting indicator changed
-	m.updateColumns()
-	m.sortRows()
 }
 
 func (m *PackageTableModel) sortRows() {
