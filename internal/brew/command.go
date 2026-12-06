@@ -167,7 +167,7 @@ func UpdatePackageForAction(command BrewCommand, pkgs []*data.Package) {
 	switch command {
 	case BrewCommandUpgradeAll, BrewCommandUpgrade:
 		for _, pkg := range pkgs {
-			pkg.MarkInstalled()
+			pkg.MarkUpgraded()
 		}
 	case BrewCommandInstall:
 		for _, pkg := range pkgs {

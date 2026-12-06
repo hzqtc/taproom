@@ -151,6 +151,7 @@ func (pkg *Package) MarkInstalled() {
 	pkg.InstallStatus = ExplicitlyInstalled
 	pkg.UpdateStatus = UpToDate
 	pkg.InstalledVersion = pkg.Version
+	pkg.InstalledRevision = pkg.Revision
 	pkg.InstalledDate = time.Now().Format(time.DateOnly)
 }
 
@@ -159,9 +160,17 @@ func (pkg *Package) MarkInstalledAsDep() {
 	pkg.InstallStatus = InstalledDep
 }
 
+func (pkg *Package) MarkUpgraded() {
+	pkg.UpdateStatus = UpToDate
+	pkg.InstalledVersion = pkg.Version
+	pkg.InstalledRevision = pkg.Revision
+	pkg.InstalledDate = time.Now().Format(time.DateOnly)
+}
+
 func (pkg *Package) MarkUninstalled() {
 	pkg.InstallStatus = Uninstalled
 	pkg.InstalledVersion = ""
+	pkg.InstalledRevision = 0
 	pkg.UpdateStatus = NotApplicable
 }
 

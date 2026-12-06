@@ -113,8 +113,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// Command was successful, clear output and update package state
 			m.outputView.Clear()
 			brew.UpdatePackageForAction(msg.Command, msg.Pkgs)
-			m.table.UpdateRows()
-			m.statsView.Refresh()
+			cmds = append(cmds, m.filterPackages())
+			m.detailPanel.SetPackage(m.table.Selected())
 		} else {
 			m.outputView.SetError()
 		}
