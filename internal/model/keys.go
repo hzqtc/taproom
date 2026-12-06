@@ -15,7 +15,6 @@ type keyMap struct {
 	// Package Commands
 	OpenHomePage key.Binding
 	OpenBrewUrl  key.Binding
-	OpenRelease  key.Binding
 	Upgrade      key.Binding
 	UpgradeAll   key.Binding
 	Install      key.Binding
@@ -39,7 +38,6 @@ func defaultKeyMap() keyMap {
 		// Package Commands
 		OpenHomePage: key.NewBinding(key.WithKeys("h")),
 		OpenBrewUrl:  key.NewBinding(key.WithKeys("b")),
-		OpenRelease:  key.NewBinding(key.WithKeys("r")),
 		Upgrade:      key.NewBinding(key.WithKeys("u")),
 		UpgradeAll:   key.NewBinding(key.WithKeys("U")),
 		Install:      key.NewBinding(key.WithKeys("t")),

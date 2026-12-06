@@ -9,19 +9,15 @@ import (
 	"strconv"
 	"strings"
 	"taproom/internal/data"
-	"taproom/internal/gh"
 	"taproom/internal/loading"
 	"taproom/internal/util"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/spf13/pflag"
 )
 
 // Holding all packages
 var allBrewPackages []*data.Package
-
-var flagFetchReleaseInfo = pflag.Bool("fetch-release", false, "Fetching release data for installed packages")
 
 type DataLoadedMsg struct {
 	Packages []*data.Package
@@ -185,14 +181,8 @@ func processAllData(
 		}
 	}
 
-	// Post processing: fetch release info and populate dependents
+	// Post processing: populate dependents
 	for _, pkg := range packages {
-		if *flagFetchReleaseInfo && pkg.InstallStatus != data.Uninstalled {
-			// Fetch release note in background as non blocking go routines
-			go func() {
-				pkg.ReleaseInfo = gh.GetGithubReleaseInfo(pkg)
-			}()
-		}
 		if pkg.IsCask {
 			pkg.Dependents = util.SortAndUniq(caskDependents[pkg.Name])
 		} else {

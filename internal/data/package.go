@@ -6,12 +6,6 @@ import (
 	"time"
 )
 
-type ReleaseInfo struct {
-	Date    time.Time
-	Version string
-	Url     string
-}
-
 type InstallStatus string
 
 const (
@@ -64,7 +58,6 @@ type Package struct {
 	FormattedSize     string // Formated size like 24.5MB, 230KB
 	InstallSupported  bool   // Whether installing the package is supported in taproom
 	InstalledDate     string
-	ReleaseInfo       *ReleaseInfo // Only set when package is outdated
 }
 
 const (

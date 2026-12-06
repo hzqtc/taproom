@@ -6,7 +6,6 @@ import (
 	"taproom/internal/brew"
 	"taproom/internal/data"
 	"taproom/internal/util"
-	"time"
 
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
@@ -138,9 +137,6 @@ func (m *DetailsPanelModel) updatePanel() {
 	if m.pkg.InstallStatus != data.Uninstalled {
 		fmt.Fprintf(&b, "Size: %s\n", m.pkg.FormattedSize)
 		fmt.Fprintf(&b, "Installed on: %s\n", m.pkg.InstalledDate)
-		if release := m.pkg.ReleaseInfo; release != nil {
-			fmt.Fprintf(&b, "Released on: %s\n", release.Date.Format(time.DateOnly))
-		}
 	}
 
 	if len(m.pkg.Conflicts) > 0 {

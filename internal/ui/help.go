@@ -77,8 +77,6 @@ func (m HelpModel) View() string {
 	fmt.Fprintf(&b, ": home page ")
 	fmt.Fprintf(&b, "%s", keyStyle.Render("b"))
 	fmt.Fprintf(&b, ": brew.sh ")
-	fmt.Fprintf(&b, "%s", keyStyle.Render("r"))
-	fmt.Fprintf(&b, ": release page ")
 	fmt.Fprintf(&b, "%s", keyStyle.Render("U"))
 	fmt.Fprintf(&b, ": upgrade all ")
 	fmt.Fprintf(&b, "%s", keyStyle.Render("u"))

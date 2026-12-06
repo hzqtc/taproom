@@ -56,8 +56,6 @@
 - A terminal emulator with a [nerd font](https://www.nerdfonts.com/)
 - `du` (MacOS builtin command)
 - `brew` [Homebrew](https://brew.sh/)
-- `gh` [Github CLI](https://github.com/cli/cli)
-  - Optional, used for getting release info when `--fetch-release` flag is set
 
 ### Install from pre-built binary
 
@@ -96,10 +94,6 @@ To build from source, follow these simple steps:
 The app's behavior can be further customized with command-line flags:
 
 - `--invalidate-cache` or `-i` in short: invalidate cache and re-download data from brew.sh
-- `--fetch-release`: fetch release information for installed packages. This flag enables displaying the release date and the 'r' key to open the release page
-  - Note: release information is only available when the homebrew URL or home page points to a GitHub repo with releases
-  - About 60% packages would show the release date and support 'r' to open the release page with this flag enabled
-  - Requires `gh` (Github CLI) to be in the PATH
 - `--hide-columns`: hide and skip loading data for specified columns
   - This can be helpful to further simplify the UI
   - While all data loading is done in parallel, some may be slower than others. This flag can be used to skip loading certain data to speed up app load

@@ -206,10 +206,6 @@ func (m *model) handleTableKeys(msg tea.KeyMsg) tea.Cmd {
 		if selectedPkg != nil {
 			browser.OpenURL(selectedPkg.BrewUrl())
 		}
-	case key.Matches(msg, m.keys.OpenRelease):
-		if selectedPkg != nil && selectedPkg.ReleaseInfo != nil {
-			browser.OpenURL(selectedPkg.ReleaseInfo.Url)
-		}
 	case key.Matches(msg, m.keys.UpgradeAll):
 		outdatedPkgs := brew.GetOutdatedPackages()
 		if !m.isExecuting && len(outdatedPkgs) > 0 {
