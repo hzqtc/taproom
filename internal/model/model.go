@@ -114,6 +114,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.outputView.Clear()
 			brew.UpdatePackageForAction(msg.Command, msg.Pkgs)
 			m.table.UpdateRows()
+			m.statsView.Refresh()
 		} else {
 			m.outputView.SetError()
 		}

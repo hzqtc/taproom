@@ -9,7 +9,14 @@ import (
 )
 
 type StatsModel struct {
-	pkgs []*data.Package
+	pkgs                    []*data.Package
+	formulaeNum             int
+	casksNum                int
+	installedFormulaeNum    int
+	installedFormulaeDepNum int
+	installedCasksNum       int
+	formulaeSize            int64
+	casksSize               int64
 }
 
 var statsStyle = lipgloss.NewStyle().
@@ -21,21 +28,23 @@ func NewStatsModel() StatsModel {
 
 func (m *StatsModel) SetPackages(pkgs []*data.Package) {
 	m.pkgs = pkgs
+	m.Refresh()
 }
 
-func (m *StatsModel) SetWidth(w int) {
-	statsStyle = statsStyle.Width(w)
-}
+func (m *StatsModel) Refresh() {
+	m.formulaeNum = 0
+	m.casksNum = 0
+	m.installedFormulaeNum = 0
+	m.installedFormulaeDepNum = 0
+	m.installedCasksNum = 0
+	m.formulaeSize = 0
+	m.casksSize = 0
 
-func (m StatsModel) View() string {
-	var formulaeNum, casksNum int
-	var installedFormulaeNum, installedFormulaeDepNum, installedCasksNum int
-	var formulaeSize, casksSize int64
 	for _, pkg := range m.pkgs {
 		if pkg.IsCask {
-			casksNum++
+			m.casksNum++
 		} else {
-			formulaeNum++
+			m.formulaeNum++
 		}
 
 		if pkg.InstallStatus == data.Uninstalled {
@@ -43,25 +52,32 @@ func (m StatsModel) View() string {
 		}
 
 		if pkg.IsCask {
-			installedCasksNum++
-			casksSize += pkg.Size
+			m.installedCasksNum++
+			m.casksSize += pkg.Size
 		} else {
-			installedFormulaeNum++
-			formulaeSize += pkg.Size
+			m.installedFormulaeNum++
+			m.formulaeSize += pkg.Size
 			if pkg.InstallStatus == data.InstalledDep {
-				installedFormulaeDepNum++
+				m.installedFormulaeDepNum++
 			}
 		}
 	}
+}
+
+func (m *StatsModel) SetWidth(w int) {
+	statsStyle = statsStyle.Width(w)
+}
+
+func (m StatsModel) View() string {
 	return statsStyle.Render(
 		fmt.Sprintf(
 			"%s Formulae available | %s Casks available | %s Formulae (incl. %s deps) installed taking %s | %s Casks installed taking %s",
-			keyStyle.Render(fmt.Sprintf("%d", formulaeNum)),
-			keyStyle.Render(fmt.Sprintf("%d", casksNum)),
-			keyStyle.Render(fmt.Sprintf("%d", installedFormulaeNum)),
-			keyStyle.Render(fmt.Sprintf("%d", installedFormulaeDepNum)),
-			keyStyle.Render(util.FormatSize(formulaeSize)),
-			keyStyle.Render(fmt.Sprintf("%d", installedCasksNum)),
-			keyStyle.Render(util.FormatSize(casksSize)),
+			keyStyle.Render(fmt.Sprintf("%d", m.formulaeNum)),
+			keyStyle.Render(fmt.Sprintf("%d", m.casksNum)),
+			keyStyle.Render(fmt.Sprintf("%d", m.installedFormulaeNum)),
+			keyStyle.Render(fmt.Sprintf("%d", m.installedFormulaeDepNum)),
+			keyStyle.Render(util.FormatSize(m.formulaeSize)),
+			keyStyle.Render(fmt.Sprintf("%d", m.installedCasksNum)),
+			keyStyle.Render(util.FormatSize(m.casksSize)),
 		))
 }
