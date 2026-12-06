@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"log"
 	"os/exec"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -33,21 +34,25 @@ type DataLoadingErrMsg struct {
 // loadData returns a tea.Cmd that fetches all data concurrently.
 func LoadData(fetchAnalytics, fetchSize bool, loadingPrgs *loading.LoadingProgress) tea.Cmd {
 	return func() tea.Msg {
-		packagesChan := make(chan internalPackages)
-		formulaAnalytics90dChan := make(chan apiFormulaAnalytics)
-		caskAnalytics90dChan := make(chan apiCaskAnalytics)
-		formulaInstallInfoChan := make(chan []*installInfo)
-		caskInstallInfoChan := make(chan []*installInfo)
-		loadingTasksNum := 5
+		packagesChan := make(chan internalPackages, 1)
+		customTapPkgsChan := make(chan brewInfoV2, 1)
+		formulaAnalytics90dChan := make(chan apiFormulaAnalytics, 1)
+		caskAnalytics90dChan := make(chan apiCaskAnalytics, 1)
+		formulaInstallInfoChan := make(chan []*installInfo, 1)
+		caskInstallInfoChan := make(chan []*installInfo, 1)
+		loadingTasksNum := 6
 		errChan := make(chan error, loadingTasksNum)
 
 		var pkgs internalPackages
+		var customTapPkgs brewInfoV2
 		var formulaAnalytics90d apiFormulaAnalytics
 		var caskAnalytics90d apiCaskAnalytics
 		var formulaInstallInfo, caskInstallInfo []*installInfo
 
 		go fetchInternalPackages(packagesChan, errChan)
 		loadingPrgs.AddTask(packagesChan, "Loading all Packages")
+		go fetchCustomTapPackages(customTapPkgsChan)
+		loadingPrgs.AddTask(customTapPkgsChan, "Loading third-party tap packages")
 		if fetchAnalytics {
 			go fetchFormulaAnalytics(formulaAnalytics90dChan, errChan)
 			loadingPrgs.AddTask(formulaAnalytics90dChan, "Loading Formulae 90d analytics")
@@ -69,6 +74,8 @@ func LoadData(fetchAnalytics, fetchSize bool, loadingPrgs *loading.LoadingProgre
 			select {
 			case pkgs = <-packagesChan:
 				loadingPrgs.MarkCompleted(packagesChan)
+			case customTapPkgs = <-customTapPkgsChan:
+				loadingPrgs.MarkCompleted(customTapPkgsChan)
 			case formulaAnalytics90d = <-formulaAnalytics90dChan:
 				loadingPrgs.MarkCompleted(formulaAnalytics90dChan)
 			case caskAnalytics90d = <-caskAnalytics90dChan:
@@ -84,6 +91,7 @@ func LoadData(fetchAnalytics, fetchSize bool, loadingPrgs *loading.LoadingProgre
 
 		allBrewPackages = processAllData(
 			pkgs,
+			customTapPkgs,
 			formulaAnalytics90d,
 			caskAnalytics90d,
 			formulaInstallInfo,
@@ -106,14 +114,15 @@ func updateBrew() {
 // processAllData merges all data sources into a single slice of Package.
 func processAllData(
 	pkgs internalPackages,
+	customTapPkgs brewInfoV2,
 	formulaAnalytics90d apiFormulaAnalytics,
 	caskAnalytics90d apiCaskAnalytics,
 	formulaInstallInfo, caskInstallInfo []*installInfo,
 ) []*data.Package {
 	formulaInstalls90d := mapFormulaeInstalls(formulaAnalytics90d) // formula name to 90d installs
 	caskInstalls90d := mapCaskInstalls(caskAnalytics90d)           // cask name to 90d installs
-	installedFormulae := mapInstallInfo(formulaInstallInfo)        // formula name to *installInfo
-	installedCasks := mapInstallInfo(caskInstallInfo)              // cask  name to *installInfo
+	installedFormulae := mapInstallInfo(formulaInstallInfo)        // formula name (or tap/name) to *installInfo
+	installedCasks := mapInstallInfo(caskInstallInfo)              // cask name (or tap/name) to *installInfo
 	formulaDependents := make(map[string][]string)                 // formula name to packages that depends on it
 	caskDependents := make(map[string][]string)                    // cask name to packages that depends on it
 
@@ -125,40 +134,32 @@ func processAllData(
 		aliasesMap[canonical] = append(aliasesMap[canonical], alias)
 	}
 
-	for _, info := range formulaInstallInfo {
-		if info.tap == coreTap {
-			continue
+	// Add formulae from trusted third-party taps
+	for _, f := range customTapPkgs.Formulae {
+		name := f.FullName
+		if name == "" {
+			name = f.Name
 		}
-		// Add formulae from third-party taps, since they're not in formula.json
-		pkg, err := getCustomTapPackage(info)
-		if err == nil {
-			pkg.Installs90d = formulaInstalls90d[pkg.Name]
-			pkg.InstallSupported = true
-			pkg.IsCask = false
-			pkg = updateInstallInfo(pkg, info)
-			packages = append(packages, pkg)
-			for _, dep := range pkg.Dependencies {
-				formulaDependents[dep] = append(formulaDependents[dep], pkg.Name)
-			}
-		} else {
-			log.Printf("failed to retrieve information for %s/%s: %v", info.tap, info.name, err)
+		pkg := packageFromTapFormula(name, f, formulaInstalls90d[name], installedFormulae[name])
+		packages = append(packages, pkg)
+		for _, dep := range pkg.Dependencies {
+			formulaDependents[dep] = append(formulaDependents[dep], name)
 		}
 	}
 
-	for _, info := range caskInstallInfo {
-		if info.tap == caskTap {
-			continue
+	// Add casks from trusted third-party taps
+	for _, c := range customTapPkgs.Casks {
+		name := c.FullToken
+		if name == "" {
+			name = c.Token
 		}
-		// Add casks from third-party taps, since they're not in cask.json
-		pkg, err := getCustomTapPackage(info)
-		if err == nil {
-			pkg.Installs90d = formulaInstalls90d[pkg.Name]
-			pkg.IsCask = true
-			pkg.InstallSupported = len(pkg.Urls) > 0 && isInstallSupported(pkg.Urls[0])
-			pkg = updateInstallInfo(pkg, info)
-			packages = append(packages, pkg)
-		} else {
-			log.Printf("failed to retrieve information for %s/%s: %v", info.tap, info.name, err)
+		pkg := packageFromTapCask(name, c, caskInstalls90d[name], installedCasks[name])
+		packages = append(packages, pkg)
+		for _, dep := range c.DependsOn.Formula {
+			formulaDependents[dep] = append(formulaDependents[dep], name)
+		}
+		for _, dep := range c.DependsOn.Cask {
+			caskDependents[dep] = append(caskDependents[dep], name)
 		}
 	}
 
@@ -232,9 +233,95 @@ func parseInstallCount(str string) int {
 func mapInstallInfo(info []*installInfo) map[string]*installInfo {
 	installedMap := make(map[string]*installInfo)
 	for _, item := range info {
-		installedMap[item.name] = item
+		key := item.name
+		if item.tap != "" && item.tap != coreTap && item.tap != caskTap {
+			key = item.tap + "/" + item.name
+		}
+		installedMap[key] = item
 	}
 	return installedMap
+}
+
+func packageFromTapFormula(name string, f *brewInfoFormula, installs90d int, inst *installInfo) *data.Package {
+	var urls []string
+	if f.Urls.Stable.Url != "" {
+		urls = append(urls, f.Urls.Stable.Url)
+	}
+	if f.Urls.Head.Url != "" {
+		urls = append(urls, f.Urls.Head.Url)
+	}
+
+	pkg := data.Package{
+		Name:              name,
+		Aliases:           util.SortAndUniq(slices.Clone(f.Aliases)),
+		Tap:               f.Tap,
+		Version:           f.Versions.Stable,
+		Revision:          f.Revision,
+		Desc:              f.Desc,
+		Homepage:          f.Homepage,
+		Urls:              urls,
+		License:           f.License,
+		Dependencies:      util.Sort(slices.Clone(f.Dependencies)),
+		BuildDependencies: util.Sort(slices.Clone(f.BuildDependencies)),
+		Conflicts:         util.Sort(slices.Clone(f.ConflictsWith)),
+		Installs90d:       installs90d,
+		DeprecationStatus: func() data.DeprecationStatus {
+			if f.Disabled {
+				return data.Deleted
+			}
+			if f.Deprecated {
+				return data.Deprecated
+			}
+			return data.Active
+		}(),
+		InstallSupported: true,
+		InstallStatus:    data.Uninstalled,
+		UpdateStatus:     data.NotApplicable,
+	}
+
+	if inst != nil {
+		return updateInstallInfo(&pkg, inst)
+	}
+	return &pkg
+}
+
+func packageFromTapCask(name string, c *brewInfoCask, installs90d int, inst *installInfo) *data.Package {
+	var urls []string
+	if c.Url != "" {
+		urls = []string{c.Url}
+	}
+
+	pkg := data.Package{
+		Name:             name,
+		Tap:              c.Tap,
+		Version:          c.Version,
+		Desc:             c.Desc,
+		Homepage:         c.Homepage,
+		Urls:             urls,
+		License:          "N/A",
+		Dependencies:     util.Sort(append(slices.Clone(c.DependsOn.Formula), c.DependsOn.Cask...)),
+		Conflicts:        util.Sort(append(slices.Clone(c.ConflictsWith.Formula), c.ConflictsWith.Cask...)),
+		Installs90d:      installs90d,
+		IsCask:           true,
+		InstallSupported: c.Url != "" && isInstallSupported(c.Url),
+		AutoUpdate:       c.AutoUpdates,
+		DeprecationStatus: func() data.DeprecationStatus {
+			if c.Disabled {
+				return data.Deleted
+			}
+			if c.Deprecated {
+				return data.Deprecated
+			}
+			return data.Active
+		}(),
+		InstallStatus: data.Uninstalled,
+		UpdateStatus:  data.NotApplicable,
+	}
+
+	if inst != nil {
+		return updateInstallInfo(&pkg, inst)
+	}
+	return &pkg
 }
 
 func packageFromFormula(name string, aliases []string, f *apiFormula, installs90d int, inst *installInfo) *data.Package {

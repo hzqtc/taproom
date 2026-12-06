@@ -2,12 +2,11 @@ package brew
 
 import (
 	"fmt"
+	"log"
 	"os"
-	"path"
-	"regexp"
-	"strconv"
-	"strings"
-	"taproom/internal/data"
+	"os/exec"
+	"path/filepath"
+	"sync"
 )
 
 const (
@@ -15,137 +14,157 @@ const (
 	caskTap = "homebrew/cask"
 )
 
-var (
-	versionRegex       = regexp.MustCompile(`v?(\d+(?:\.\d+)*[a-zA-Z0-9\-\.]*)`)
-	sourceExts         = []string{".tar.gz", ".tar.xz", ".tar.bz2", ".tgz", ".zip"}
-	tapVersionRe       = regexp.MustCompile(`version\s+["']([^"']+)["']`)
-	tapVersionLatestRe = regexp.MustCompile(`version\s+:latest`)
-	tapTagRe           = regexp.MustCompile(`tag:\s+["']([^"']+)["']`)
-	tapRevisionRe      = regexp.MustCompile(`revision\s+([0-9]+)`)
-	tapDescRe          = regexp.MustCompile(`desc\s+["']([^"']+)["']`)
-	tapHomepageRe      = regexp.MustCompile(`homepage\s+["']([^"']+)["']`)
-	tapUrlRe           = regexp.MustCompile(`url\s+["']([^"']+)["']`)
-	tapLicenseRe       = regexp.MustCompile(`license\s+["']([^"']+)["']`)
-	tapDepRe           = regexp.MustCompile(`depends_on\s+["']([^"']+)["'](?:\s*=>\s*(.*))?`)
-	tapConflictRe      = regexp.MustCompile(`conflicts_with\s+["']([^"']+)["']`)
-)
-
-// Get a package from locally cloned custom tap data (*.rb files)
-// Ideally this should be called after `brew update`
-func getCustomTapPackage(info *installInfo) (*data.Package, error) {
-	pkg := data.Package{
-		Name:              info.name,
-		Tap:               info.tap,
-		InstallStatus:     data.Uninstalled,
-		UpdateStatus:      data.NotApplicable,
-		DeprecationStatus: data.Active,
-	}
-
-	// This reads the .rb file located in /opt/homebrew/Library/Taps/
-	bytes, err := os.ReadFile(info.path)
+// hasThirdPartyTaps does a quick directory check to avoid invoking `brew`
+// when no third-party taps are present under <brewPrefix>/Library/Taps.
+func hasThirdPartyTaps(tapsDir string) bool {
+	entries, err := os.ReadDir(tapsDir)
 	if err != nil {
-		return nil, fmt.Errorf("can't read %s: %w", info.path, err)
+		return false
 	}
-	content := string(bytes)
-
-	// Version
-	if m := tapVersionRe.FindStringSubmatch(content); m != nil {
-		pkg.Version = m[1]
-	}
-	if m := tapVersionLatestRe.FindStringSubmatch(content); m != nil {
-		// Special case for "version :latest"
-		pkg.Version = "latest"
-	}
-	if m := tapTagRe.FindStringSubmatch(content); m != nil {
-		pkg.Version = normalizeVersion(m[1])
-	}
-
-	// Revision
-	if m := tapRevisionRe.FindStringSubmatch(content); m != nil {
-		pkg.Revision, _ = strconv.Atoi(m[1])
-	}
-
-	// Desc
-	if m := tapDescRe.FindStringSubmatch(content); m != nil {
-		pkg.Desc = m[1]
-	}
-
-	// Homepage
-	if m := tapHomepageRe.FindStringSubmatch(content); m != nil {
-		pkg.Homepage = m[1]
-	}
-
-	// Urls
-	for _, m := range tapUrlRe.FindAllStringSubmatch(content, -1) {
-		url := m[1]
-		pkg.Urls = append(pkg.Urls, url)
-
-		// Try infer version from url
-		if pkg.Version == "" {
-			if v := parseVersionFromUrl(url); v != "" {
-				pkg.Version = v
-			}
+	for _, entry := range entries {
+		name := entry.Name()
+		if !entry.IsDir() || name == "" || name[0] == '.' || name == "homebrew" {
+			continue
 		}
+		return true
 	}
-
-	// License
-	if m := tapLicenseRe.FindStringSubmatch(content); m != nil {
-		pkg.License = m[1]
-	}
-
-	// Dependencies
-	// TODO: support parsing cask dependencies
-	for _, m := range tapDepRe.FindAllStringSubmatch(content, -1) {
-		name := m[1]
-		attrs := m[2]
-
-		if strings.Contains(attrs, ":build") {
-			pkg.BuildDependencies = append(pkg.BuildDependencies, name)
-		} else {
-			pkg.Dependencies = append(pkg.Dependencies, name)
-		}
-	}
-
-	// Conflicts
-	// TODO: support parsing cask conflicts
-	for _, m := range tapConflictRe.FindAllStringSubmatch(content, -1) {
-		pkg.Conflicts = append(pkg.Conflicts, m[1])
-	}
-
-	// Flags
-	if strings.Contains(content, "disable!") {
-		pkg.DeprecationStatus = data.Deleted
-	} else if strings.Contains(content, "deprecate!") {
-		pkg.DeprecationStatus = data.Deprecated
-	}
-
-	// Final validation on required fields
-	if pkg.Version == "" {
-		return nil, fmt.Errorf("no version found in %s", info.path)
-	} else if pkg.Desc == "" {
-		return nil, fmt.Errorf("no desc found in %s", info.path)
-	} else if pkg.Homepage == "" {
-		return nil, fmt.Errorf("no homepage found in %s", info.path)
-	} else {
-		return &pkg, nil
-	}
+	return false
 }
 
-func parseVersionFromUrl(url string) string {
-	base := path.Base(url)
-	for _, ext := range sourceExts {
-		if trimmed, ok := strings.CutSuffix(base, ext); ok {
-			base = trimmed
-			break
+func collectTrustedTapPackages(taps []brewTapInfo) (formulaNames, caskTokens []string) {
+	for _, tap := range taps {
+		if tap.Official || !tap.Trusted {
+			continue
 		}
+		formulaNames = append(formulaNames, tap.FormulaNames...)
+		caskTokens = append(caskTokens, tap.CaskTokens...)
 	}
-	if m := versionRegex.FindStringSubmatch(base); m != nil {
-		return normalizeVersion(m[1])
-	} else {
-		return ""
-	}
+	return formulaNames, caskTokens
 }
 
-func normalizeVersion(v string) string {
-	return strings.TrimPrefix(v, "v")
+func runBrewNoAutoUpdate(args ...string) ([]byte, error) {
+	cmd := exec.Command("brew", args...)
+	cmd.Env = append(os.Environ(), "HOMEBREW_NO_AUTO_UPDATE=1")
+	out, err := cmd.Output()
+	if err != nil {
+		if exitErr, ok := err.(*exec.ExitError); ok {
+			return nil, fmt.Errorf("brew %v failed: %w: %s", args, err, string(exitErr.Stderr))
+		}
+		return nil, fmt.Errorf("brew %v failed: %w", args, err)
+	}
+	return out, nil
+}
+
+// fetchCustomTapPackages discovers all trusted third-party taps via
+// `brew tap-info --json --installed` and fetches their formulae and casks
+// via `brew info --json=v2`. Untrusted taps are skipped.
+func fetchCustomTapPackages(resultCh chan brewInfoV2) {
+	var result brewInfoV2
+	defer func() {
+		resultCh <- result
+	}()
+
+	tapsDir := filepath.Join(brewPrefix, "Library", "Taps")
+	if !hasThirdPartyTaps(tapsDir) {
+		return
+	}
+
+	tapInfoBytes, err := runBrewNoAutoUpdate("tap-info", "--json", "--installed")
+	if err != nil {
+		log.Printf("failed to list installed taps: %v", err)
+		return
+	}
+
+	var taps []brewTapInfo
+	if err := parseJson(tapInfoBytes, &taps); err != nil {
+		log.Printf("failed to parse tap-info json: %v", err)
+		return
+	}
+
+	formulaNames, caskTokens := collectTrustedTapPackages(taps)
+	if len(formulaNames) == 0 && len(caskTokens) == 0 {
+		return
+	}
+
+	var wg sync.WaitGroup
+	if len(formulaNames) > 0 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			result.Formulae = fetchBrewInfoBatch(
+				formulaNames,
+				func(names []string) ([]*brewInfoFormula, error) {
+					args := append([]string{"info", "--json=v2", "--formula"}, names...)
+					out, err := runBrewNoAutoUpdate(args...)
+					if err != nil {
+						return nil, err
+					}
+					var info brewInfoV2
+					if err := parseJson(out, &info); err != nil {
+						return nil, err
+					}
+					return info.Formulae, nil
+				},
+			)
+		}()
+	}
+
+	if len(caskTokens) > 0 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			result.Casks = fetchBrewInfoBatch(
+				caskTokens,
+				func(names []string) ([]*brewInfoCask, error) {
+					args := append([]string{"info", "--json=v2", "--cask"}, names...)
+					out, err := runBrewNoAutoUpdate(args...)
+					if err != nil {
+						return nil, err
+					}
+					var info brewInfoV2
+					if err := parseJson(out, &info); err != nil {
+						return nil, err
+					}
+					return info.Casks, nil
+				},
+			)
+		}()
+	}
+
+	wg.Wait()
+}
+
+// fetchBrewInfoBatch fetches info for all names in a single batch call.
+// If the batch fails (e.g. a third-party tap contains a broken .rb file),
+// it bisects the batch in parallel to isolate and skip broken entries.
+func fetchBrewInfoBatch[T any](names []string, fetch func([]string) ([]T, error)) []T {
+	if len(names) == 0 {
+		return nil
+	}
+
+	items, err := fetch(names)
+	if err == nil {
+		return items
+	}
+
+	if len(names) == 1 {
+		log.Printf("skipping custom tap package %s: %v", names[0], err)
+		return nil
+	}
+
+	mid := len(names) / 2
+	var left, right []T
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		left = fetchBrewInfoBatch(names[:mid], fetch)
+	}()
+	go func() {
+		defer wg.Done()
+		right = fetchBrewInfoBatch(names[mid:], fetch)
+	}()
+	wg.Wait()
+
+	return append(left, right...)
 }

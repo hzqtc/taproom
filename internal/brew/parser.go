@@ -210,6 +210,67 @@ type apiCaskAnalytics struct {
 	} `json:"items"`
 }
 
+type brewTapInfo struct {
+	Name         string   `json:"name"`
+	Official     bool     `json:"official"`
+	Trusted      bool     `json:"trusted"`
+	FormulaNames []string `json:"formula_names"`
+	CaskTokens   []string `json:"cask_tokens"`
+}
+
+type brewInfoFormula struct {
+	Name     string   `json:"name"`
+	FullName string   `json:"full_name"`
+	Tap      string   `json:"tap"`
+	Aliases  []string `json:"aliases"`
+	Desc     string   `json:"desc"`
+	Homepage string   `json:"homepage"`
+	License  string   `json:"license"`
+	Versions struct {
+		Stable string `json:"stable"`
+	} `json:"versions"`
+	Revision int `json:"revision"`
+	Urls     struct {
+		Stable struct {
+			Url string `json:"url"`
+		} `json:"stable"`
+		Head struct {
+			Url string `json:"url"`
+		} `json:"head"`
+	} `json:"urls"`
+	Dependencies      []string `json:"dependencies"`
+	BuildDependencies []string `json:"build_dependencies"`
+	ConflictsWith     []string `json:"conflicts_with"`
+	Deprecated        bool     `json:"deprecated"`
+	Disabled          bool     `json:"disabled"`
+}
+
+type brewInfoCask struct {
+	Token         string `json:"token"`
+	FullToken     string `json:"full_token"`
+	Tap           string `json:"tap"`
+	Desc          string `json:"desc"`
+	Homepage      string `json:"homepage"`
+	Url           string `json:"url"`
+	Version       string `json:"version"`
+	AutoUpdates   bool   `json:"auto_updates"`
+	DependsOn     struct {
+		Formula []string `json:"formula"`
+		Cask    []string `json:"cask"`
+	} `json:"depends_on"`
+	ConflictsWith struct {
+		Formula []string `json:"formula"`
+		Cask    []string `json:"cask"`
+	} `json:"conflicts_with"`
+	Deprecated bool `json:"deprecated"`
+	Disabled   bool `json:"disabled"`
+}
+
+type brewInfoV2 struct {
+	Formulae []*brewInfoFormula `json:"formulae"`
+	Casks    []*brewInfoCask    `json:"casks"`
+}
+
 func parseJwsJson[T any](data []byte, target *T) error {
 	jws := jwsJson{}
 	if err := json.Unmarshal(data, &jws); err != nil {

@@ -20,7 +20,6 @@ type installInfo struct {
 	pinned    bool
 	timestamp int64
 	size      int64
-	path      string
 }
 
 // struct to parse INSTALL_RECEIPT.json
@@ -32,8 +31,7 @@ type installReceipt struct {
 		Versions struct {
 			Stable string `json:"stable"` // Formula only
 		} `json:"versions"`
-		Tap  string `json:"tap"`
-		Path string `json:"path"` // Path is a .rb file for custom tap packages
+		Tap string `json:"tap"`
 	} `json:"source"`
 }
 
@@ -158,7 +156,6 @@ func getFormulaInstallInfo(fetchSize bool, path string) *installInfo {
 		size:      size,
 		onRequest: receipt.InstalledOnRequest,
 		timestamp: receipt.InstallTime,
-		path:      receipt.Source.Path,
 	}
 }
 
@@ -206,7 +203,6 @@ func getCaskInstallInfo(fetchSize bool, path string) *installInfo {
 	if receipt := parseInstallReceipt(filepath.Join(path, ".metadata")); receipt != nil {
 		info.tap = receipt.Source.Tap
 		info.onRequest = receipt.InstalledOnRequest
-		info.path = receipt.Source.Path
 		info.timestamp = receipt.InstallTime
 	}
 
