@@ -171,10 +171,13 @@ func UpdatePackageForAction(command BrewCommand, pkgs []*data.Package) {
 		}
 	case BrewCommandInstall:
 		for _, pkg := range pkgs {
+			missingDeps := GetRecursiveMissingDeps(pkg.Name)
 			pkg.MarkInstalled()
 			// Also mark uninstalled dependencies as installed
-			for _, depName := range GetRecursiveMissingDeps(pkg.Name) {
-				GetPackage(depName).MarkInstalled()
+			for _, depName := range missingDeps {
+				if depPkg := GetPackage(depName); depPkg != nil && depPkg.InstallStatus == data.Uninstalled {
+					depPkg.MarkInstalledAsDep()
+				}
 			}
 		}
 	case BrewCommandUninstall:
