@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 )
@@ -75,6 +76,9 @@ func fetchInstalledCask(fetchSize bool, resultCh chan []*installInfo) {
 func fetchInstalledPackages(installDir string, fetcher func(string) *installInfo, resultCh chan []*installInfo) {
 	infoList := []*installInfo{}
 	installInfoCh := make(chan *installInfo, 16 /* chan buffer */)
+	// Limit concurrent package scans (and `du` subprocesses) to the number of CPU cores
+	// to avoid spawning hundreds of processes simultaneously on startup.
+	sem := make(chan struct{}, runtime.NumCPU())
 	numPackages := 0
 
 	entries, err := os.ReadDir(installDir)
@@ -91,6 +95,8 @@ func fetchInstalledPackages(installDir string, fetcher func(string) *installInfo
 			path := filepath.Join(installDir, name)
 			numPackages++
 			go func() {
+				sem <- struct{}{}
+				defer func() { <-sem }()
 				installInfoCh <- fetcher(path)
 			}()
 		}
