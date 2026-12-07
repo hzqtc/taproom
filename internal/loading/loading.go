@@ -3,9 +3,11 @@ package loading
 import (
 	"fmt"
 	"strings"
+	"sync"
 )
 
 type LoadingProgress struct {
+	mu            sync.RWMutex
 	tasks         []any
 	taskCompleted map[any]bool
 	taskMsg       map[any]string
@@ -20,6 +22,8 @@ func NewLoadingProgress() *LoadingProgress {
 }
 
 func (lp *LoadingProgress) Reset() {
+	lp.mu.Lock()
+	defer lp.mu.Unlock()
 	lp.tasks = lp.tasks[:0]
 	for k := range lp.taskCompleted {
 		delete(lp.taskCompleted, k)
@@ -30,15 +34,21 @@ func (lp *LoadingProgress) Reset() {
 }
 
 func (lp *LoadingProgress) AddTask(t any, msg string) {
+	lp.mu.Lock()
+	defer lp.mu.Unlock()
 	lp.tasks = append(lp.tasks, t)
 	lp.taskMsg[t] = msg
 }
 
 func (lp *LoadingProgress) MarkCompleted(t any) {
+	lp.mu.Lock()
+	defer lp.mu.Unlock()
 	lp.taskCompleted[t] = true
 }
 
 func (lp *LoadingProgress) String(completedTaskSuffix string) string {
+	lp.mu.RLock()
+	defer lp.mu.RUnlock()
 	var b strings.Builder
 	total := len(lp.tasks)
 	for i, c := range lp.tasks {
