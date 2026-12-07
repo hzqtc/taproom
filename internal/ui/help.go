@@ -28,6 +28,8 @@ func (m HelpModel) View() string {
 	fmt.Fprintf(&b, "General   : ")
 	fmt.Fprintf(&b, "%s", keyStyle.Render("q"))
 	fmt.Fprintf(&b, ": quit ")
+	fmt.Fprintf(&b, "%s", keyStyle.Render("?"))
+	fmt.Fprintf(&b, ": help ")
 	fmt.Fprintf(&b, "%s", keyStyle.Render("R"))
 	fmt.Fprintf(&b, ": refresh ")
 	fmt.Fprintf(&b, "%s", keyStyle.Render("tab"))

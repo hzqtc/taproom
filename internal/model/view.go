@@ -41,7 +41,7 @@ func (m model) View() string {
 	if output := m.outputView.View(); output != "" {
 		views = append(views, output)
 	}
-	if !*flagHideHelp {
+	if m.showHelp {
 		views = append(views, m.helpView.View())
 	}
 
@@ -80,7 +80,7 @@ func (m *model) updateLayout() {
 	mainHeight := m.height - 4
 	mainHeight -= lipgloss.Height(m.search.View())
 	mainHeight -= lipgloss.Height(m.statsView.View())
-	if !*flagHideHelp {
+	if m.showHelp {
 		mainHeight -= lipgloss.Height(m.helpView.View())
 	}
 	if output := m.outputView.View(); output != "" {

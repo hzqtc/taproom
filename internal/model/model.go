@@ -39,6 +39,7 @@ type model struct {
 
 	// State
 	isExecuting bool
+	showHelp    bool
 	focusMode   focusMode
 	width       int
 	height      int
@@ -57,6 +58,7 @@ func InitialModel() model {
 		statsView:   ui.NewStatsModel(),
 		outputView:  ui.NewOutputModel(),
 		loadingView: ui.NewLoadingScreenModel(),
+		showHelp:    !*flagHideHelp,
 		keys:        defaultKeyMap(),
 	}
 }
@@ -151,6 +153,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				cmds = append(cmds, textinput.Blink)
 			case key.Matches(msg, m.keys.Refresh):
 				cmds = append(cmds, m.loadData())
+			case key.Matches(msg, m.keys.ToggleHelp):
+				m.showHelp = !m.showHelp
+				m.updateLayout()
 			case key.Matches(msg, m.keys.Quit):
 				return m, tea.Quit
 			default:
