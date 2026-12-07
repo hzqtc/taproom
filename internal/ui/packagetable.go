@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"slices"
@@ -55,12 +56,14 @@ type PackageTableModel struct {
 
 	// State
 	sortColumn     packageTableColumn
+	sortReversed   bool
 	columns        []packageTableColumn // Enabled table columns
 	visibleColumns []packageTableColumn // Columns currently visible in the UI, depending on screen width
 
 	// Key bindings
-	sortNext key.Binding
-	sortPrev key.Binding
+	sortNext    key.Binding
+	sortPrev    key.Binding
+	sortReverse key.Binding
 }
 
 func NewPackageTableModel() PackageTableModel {
@@ -105,12 +108,14 @@ func NewPackageTableModel() PackageTableModel {
 	}
 
 	return PackageTableModel{
-		table:      tbl,
-		style:      baseStyle.BorderForeground(focusedBorderColor),
-		sortColumn: sortCol,
-		columns:    columns,
-		sortNext:   key.NewBinding(key.WithKeys("s")),
-		sortPrev:   key.NewBinding(key.WithKeys("S")),
+		table:        tbl,
+		style:        baseStyle.BorderForeground(focusedBorderColor),
+		sortColumn:   sortCol,
+		sortReversed: sortCol.reverseSort(),
+		columns:      columns,
+		sortNext:     key.NewBinding(key.WithKeys("s")),
+		sortPrev:     key.NewBinding(key.WithKeys("S")),
+		sortReverse:  key.NewBinding(key.WithKeys("r")),
 	}
 }
 
@@ -139,6 +144,8 @@ func (m PackageTableModel) Update(msg tea.Msg) (PackageTableModel, tea.Cmd) {
 			m.sortNextColumn()
 		case key.Matches(msg, m.sortPrev):
 			m.sortPrevColumn()
+		case key.Matches(msg, m.sortReverse):
+			m.toggleSortDirection()
 		}
 	}
 	m.table, _ = m.table.Update(msg)
@@ -219,6 +226,7 @@ func (m *PackageTableModel) sortNextColumn() {
 	for range int(totalNumColumns) {
 		if m.isColumnVisible(newCol) && newCol.sortable() {
 			m.sortColumn = newCol
+			m.sortReversed = newCol.reverseSort()
 			// Needs to update column because sorting indicator changed
 			m.updateColumns()
 			m.sortRows()
@@ -233,6 +241,7 @@ func (m *PackageTableModel) sortPrevColumn() {
 	for range int(totalNumColumns) {
 		if m.isColumnVisible(newCol) && newCol.sortable() {
 			m.sortColumn = newCol
+			m.sortReversed = newCol.reverseSort()
 			// Needs to update column because sorting indicator changed
 			m.updateColumns()
 			m.sortRows()
@@ -242,29 +251,33 @@ func (m *PackageTableModel) sortPrevColumn() {
 	}
 }
 
+func (m *PackageTableModel) toggleSortDirection() {
+	m.sortReversed = !m.sortReversed
+	m.updateColumns()
+	m.sortRows()
+}
+
 func (m *PackageTableModel) sortRows() {
-	switch m.sortColumn {
-	case colName:
-		sort.Slice(m.packages, func(i, j int) bool {
-			return m.packages[i].Name < m.packages[j].Name
-		})
-	case colTap:
-		sort.Slice(m.packages, func(i, j int) bool {
-			return m.packages[i].Tap < m.packages[j].Tap
-		})
-	case colInstalls:
-		sort.Slice(m.packages, func(i, j int) bool {
-			return m.packages[i].Installs90d > m.packages[j].Installs90d
-		})
-	case colSize:
-		sort.Slice(m.packages, func(i, j int) bool {
-			return m.packages[i].Size > m.packages[j].Size
-		})
-	case colStatus:
-		sort.Slice(m.packages, func(i, j int) bool {
-			return m.packages[i].DisplayStatus() < m.packages[j].DisplayStatus()
-		})
-	}
+	sort.Slice(m.packages, func(i, j int) bool {
+		a, b := m.packages[i], m.packages[j]
+		var diff int
+		switch m.sortColumn {
+		case colName:
+			diff = cmp.Compare(a.Name, b.Name)
+		case colTap:
+			diff = cmp.Compare(a.Tap, b.Tap)
+		case colInstalls:
+			diff = cmp.Compare(a.Installs90d, b.Installs90d)
+		case colSize:
+			diff = cmp.Compare(a.Size, b.Size)
+		case colStatus:
+			diff = cmp.Compare(a.DisplayStatus(), b.DisplayStatus())
+		}
+		if m.sortReversed {
+			return diff > 0
+		}
+		return diff < 0
+	})
 	m.UpdateRows()
 }
 
@@ -300,7 +313,7 @@ func (m *PackageTableModel) getVisibleCols() ([]packageTableColumn, []table.Colu
 		colWidth := col.width()
 		// Add sort indicator
 		if col == m.sortColumn {
-			if col.reverseSort() {
+			if m.sortReversed {
 				colTitle = fmt.Sprintf("↓ %s", colTitle)
 			} else {
 				colTitle = fmt.Sprintf("↑ %s", colTitle)
