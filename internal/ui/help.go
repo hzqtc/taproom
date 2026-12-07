@@ -71,7 +71,9 @@ func (m HelpModel) View() string {
 	fmt.Fprintf(&b, "%s", keyStyle.Render("e"))
 	fmt.Fprintf(&b, ": explicitly installed ")
 	fmt.Fprintf(&b, "%s", keyStyle.Render("v"))
-	fmt.Fprintf(&b, ": active")
+	fmt.Fprintf(&b, ": active ")
+	fmt.Fprintf(&b, "%s", keyStyle.Render("d"))
+	fmt.Fprintf(&b, ": orphaned")
 	fmt.Fprintf(&b, "\n")
 	fmt.Fprintf(&b, "Commands  : ")
 	fmt.Fprintf(&b, "%s", keyStyle.Render("h"))
@@ -91,7 +93,9 @@ func (m HelpModel) View() string {
 	fmt.Fprintf(&b, "%s", keyStyle.Render("P"))
 	fmt.Fprintf(&b, ": unpin ")
 	fmt.Fprintf(&b, "%s", keyStyle.Render("L"))
-	fmt.Fprintf(&b, ": cleanup")
+	fmt.Fprintf(&b, ": cleanup ")
+	fmt.Fprintf(&b, "%s", keyStyle.Render("A"))
+	fmt.Fprintf(&b, ": autoremove")
 
 	return m.style.Render(b.String())
 }

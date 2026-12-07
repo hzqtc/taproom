@@ -235,6 +235,11 @@ func (m *model) handleTableKeys(msg tea.KeyMsg) tea.Cmd {
 		if !m.isExecuting {
 			cmd = brew.Cleanup()
 		}
+	case key.Matches(msg, m.keys.Autoremove):
+		orphanedPkgs := brew.GetOrphanedPackages()
+		if !m.isExecuting && len(orphanedPkgs) > 0 {
+			cmd = brew.Autoremove(orphanedPkgs)
+		}
 
 	default:
 		m.filterView, cmd = m.filterView.Update(msg)
@@ -289,6 +294,8 @@ func (m *model) filterPackages() tea.Cmd {
 				passesFilter = pkg.InstallStatus == data.ExplicitlyInstalled
 			case ui.FilterActive:
 				passesFilter = pkg.DeprecationStatus == data.Active
+			case ui.FilterOrphaned:
+				passesFilter = brew.IsOrphanedDep(pkg)
 			}
 			// A package needs to pass all filters, so break early when it doesn't pass any filter
 			if !passesFilter {

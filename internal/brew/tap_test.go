@@ -254,3 +254,30 @@ func TestGetPackageFormulaCaskCollision(t *testing.T) {
 		t.Errorf("GetPackage(\"docker\", true) = %+v, want Docker cask", cask)
 	}
 }
+
+func TestIsOrphanedDep(t *testing.T) {
+	pkgs := internalPackages{
+		Formulae: map[string]*apiFormula{
+			"app":        {StableVersion: "1.0", StableDependencies: []dependency{{name: "used-dep", isRuntime: true}}},
+			"used-dep":   {StableVersion: "1.0"},
+			"orphan-dep": {StableVersion: "1.0"},
+		},
+	}
+	installed := []*installInfo{
+		{name: "app", tap: coreTap, version: "1.0", onRequest: true},
+		{name: "used-dep", tap: coreTap, version: "1.0", onRequest: false},
+		{name: "orphan-dep", tap: coreTap, version: "1.0", onRequest: false},
+	}
+
+	processAllData(pkgs, brewInfoV2{}, apiFormulaAnalytics{}, apiCaskAnalytics{}, installed, nil)
+
+	if IsOrphanedDep(GetPackage("app", false)) {
+		t.Errorf("explicitly installed app should not be orphaned")
+	}
+	if IsOrphanedDep(GetPackage("used-dep", false)) {
+		t.Errorf("used-dep required by app should not be orphaned")
+	}
+	if !IsOrphanedDep(GetPackage("orphan-dep", false)) {
+		t.Errorf("orphan-dep should be detected as orphaned")
+	}
+}

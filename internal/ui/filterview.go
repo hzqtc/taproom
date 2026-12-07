@@ -23,6 +23,7 @@ type FilterViewModel struct {
 	filterOutdated    key.Binding
 	filterExplicit    key.Binding
 	filterActive      key.Binding
+	filterOrphaned    key.Binding
 }
 
 var flagFilters = pflag.StringSliceP(
@@ -51,6 +52,7 @@ func NewFilterViewModel() FilterViewModel {
 		filterOutdated:    key.NewBinding(key.WithKeys("o")),
 		filterExplicit:    key.NewBinding(key.WithKeys("e")),
 		filterActive:      key.NewBinding(key.WithKeys("v")),
+		filterOrphaned:    key.NewBinding(key.WithKeys("d")),
 	}
 }
 
@@ -75,6 +77,8 @@ func (m FilterViewModel) Update(msg tea.Msg) (FilterViewModel, tea.Cmd) {
 			m.fg.toggleFilter(FilterExplicitlyInstalled)
 		case key.Matches(msg, m.filterActive):
 			m.fg.toggleFilter(FilterActive)
+		case key.Matches(msg, m.filterOrphaned):
+			m.fg.toggleFilter(FilterOrphaned)
 		}
 	}
 

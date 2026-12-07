@@ -36,6 +36,7 @@ const (
 	BrewCommandPin        BrewCommand = "pin"
 	BrewCommandUnpin      BrewCommand = "unpin"
 	BrewCommandCleanup    BrewCommand = "cleanup"
+	BrewCommandAutoremove BrewCommand = "autoremove"
 )
 
 // --- Command Functions ---
@@ -163,6 +164,10 @@ func Cleanup() tea.Cmd {
 	return tea.Batch(startCommand(), execute(BrewCommandCleanup, []*data.Package{}, "cleanup", "--prune=all"))
 }
 
+func Autoremove(pkgs []*data.Package) tea.Cmd {
+	return tea.Batch(startCommand(), execute(BrewCommandAutoremove, pkgs, "autoremove"))
+}
+
 func UpdatePackageForAction(command BrewCommand, pkgs []*data.Package) {
 	switch command {
 	case BrewCommandUpgradeAll, BrewCommandUpgrade:
@@ -180,7 +185,7 @@ func UpdatePackageForAction(command BrewCommand, pkgs []*data.Package) {
 				}
 			}
 		}
-	case BrewCommandUninstall:
+	case BrewCommandUninstall, BrewCommandAutoremove:
 		for _, pkg := range pkgs {
 			pkg.MarkUninstalled()
 		}

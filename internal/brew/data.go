@@ -496,6 +496,30 @@ func GetOutdatedPackages() []*data.Package {
 	return outdatedPackages
 }
 
+// IsOrphanedDep reports whether pkg was installed as a dependency and is no
+// longer required by any explicitly installed package.
+func IsOrphanedDep(pkg *data.Package) bool {
+	if pkg == nil || pkg.InstallStatus != data.InstalledDep {
+		return false
+	}
+	for _, depName := range GetRecursiveInstalledDependents(pkg.Name, pkg.IsCask) {
+		if p := GetPackage(depName, pkg.IsCask); p != nil && p.InstallStatus == data.ExplicitlyInstalled {
+			return false
+		}
+	}
+	return true
+}
+
+func GetOrphanedPackages() []*data.Package {
+	orphanedPackages := []*data.Package{}
+	for _, pkg := range allBrewPackages {
+		if IsOrphanedDep(pkg) {
+			orphanedPackages = append(orphanedPackages, pkg)
+		}
+	}
+	return orphanedPackages
+}
+
 // Recursively find uninstalled dependencies
 func GetRecursiveMissingDeps(pkgName string, isCask bool) []string {
 	return getRecursiveMissingDeps(pkgName, isCask, make(map[string]bool))

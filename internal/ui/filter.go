@@ -25,6 +25,7 @@ const (
 	FilterOutdated                               // 0001 0000
 	FilterExplicitlyInstalled                    // 0010 0000
 	FilterActive                                 // 0100 0000
+	FilterOrphaned                               // 1000 0000
 
 	filterMax
 	filterUnknown
@@ -40,6 +41,8 @@ var conflictFilters = []filterGroup{
 	filterGroup(FilterInstalled | FilterExplicitlyInstalled | FilterUninstalled),
 	// Outdated packages are installed by definition
 	filterGroup(FilterOutdated | FilterUninstalled),
+	// Orphaned deps are installed as dependencies, not explicitly installed or uninstalled
+	filterGroup(FilterOrphaned | FilterExplicitlyInstalled | FilterUninstalled),
 }
 
 func (f Filter) getConflictFilters() filterGroup {
@@ -109,6 +112,8 @@ func (f Filter) String() string {
 		return "Expl. Installed"
 	case FilterActive:
 		return "Active"
+	case FilterOrphaned:
+		return "Orphaned"
 	default:
 		return "Unknown"
 	}
@@ -130,6 +135,8 @@ func parseFilter(s string) (Filter, error) {
 		return FilterExplicitlyInstalled, nil
 	case "Active":
 		return FilterActive, nil
+	case "Orphaned":
+		return FilterOrphaned, nil
 	default:
 		return filterUnknown, fmt.Errorf("Unknown filter: %s", s)
 	}
