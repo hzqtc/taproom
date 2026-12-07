@@ -128,17 +128,25 @@ func (c *conflictsList) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+type deprecationArgs struct {
+	Date               string `json:":date"`
+	Because            string `json:":because"`
+	ReplacementFormula string `json:":replacement_formula"`
+	ReplacementCask    string `json:":replacement_cask"`
+}
+
 type apiFormula struct {
-	Aliases            []string      `json:"aliases"`
-	Desc               string        `json:"desc"`
-	Homepage           string        `json:"homepage"`
-	StableVersion      string        `json:"stable_version"`
-	Revision           int           `json:"revision"`
-	License            license       `json:"license"`
-	StableDependencies []dependency  `json:"stable_dependencies"`
-	Conflicts          conflictsList `json:"conflicts"`
-	DeprecateArgs      any           `json:"deprecate_args"`
-	DisableArgs        any           `json:"disable_args"`
+	Aliases            []string         `json:"aliases"`
+	Desc               string           `json:"desc"`
+	Homepage           string           `json:"homepage"`
+	StableVersion      string           `json:"stable_version"`
+	Revision           int              `json:"revision"`
+	License            license          `json:"license"`
+	StableDependencies []dependency     `json:"stable_dependencies"`
+	Conflicts          conflictsList    `json:"conflicts"`
+	Caveats            string           `json:"caveats"`
+	DeprecateArgs      *deprecationArgs `json:"deprecate_args"`
+	DisableArgs        *deprecationArgs `json:"disable_args"`
 }
 
 type apiCask struct {
@@ -155,9 +163,9 @@ type apiCask struct {
 		Formula []string `json:":formula"`
 		Cask    []string `json:":cask"`
 	} `json:"depends_on_args"`
-	AutoUpdates   bool `json:"auto_updates"`
-	DeprecateArgs any  `json:"deprecate_args"`
-	DisableArgs   any  `json:"disable_args"`
+	AutoUpdates   bool             `json:"auto_updates"`
+	DeprecateArgs *deprecationArgs `json:"deprecate_args"`
+	DisableArgs   *deprecationArgs `json:"disable_args"`
 }
 
 type internalPackages struct {
@@ -209,23 +217,33 @@ type brewInfoFormula struct {
 		Stable string `json:"stable"`
 	} `json:"versions"`
 	Revision          int      `json:"revision"`
-	Dependencies      []string `json:"dependencies"`
-	BuildDependencies []string `json:"build_dependencies"`
-	ConflictsWith     []string `json:"conflicts_with"`
-	Deprecated        bool     `json:"deprecated"`
-	Disabled          bool     `json:"disabled"`
+	Dependencies                  []string `json:"dependencies"`
+	BuildDependencies             []string `json:"build_dependencies"`
+	ConflictsWith                 []string `json:"conflicts_with"`
+	Caveats                       string   `json:"caveats"`
+	Deprecated                    bool     `json:"deprecated"`
+	DeprecationDate               string   `json:"deprecation_date"`
+	DeprecationReason             string   `json:"deprecation_reason"`
+	DeprecationReplacementFormula string   `json:"deprecation_replacement_formula"`
+	DeprecationReplacementCask    string   `json:"deprecation_replacement_cask"`
+	Disabled                      bool     `json:"disabled"`
+	DisableDate                   string   `json:"disable_date"`
+	DisableReason                 string   `json:"disable_reason"`
+	DisableReplacementFormula     string   `json:"disable_replacement_formula"`
+	DisableReplacementCask        string   `json:"disable_replacement_cask"`
 }
 
 type brewInfoCask struct {
-	Token         string `json:"token"`
-	FullToken     string `json:"full_token"`
-	Tap           string `json:"tap"`
-	Desc          string `json:"desc"`
-	Homepage      string `json:"homepage"`
-	Url           string `json:"url"`
-	Version       string `json:"version"`
-	AutoUpdates   bool   `json:"auto_updates"`
-	DependsOn     struct {
+	Token       string `json:"token"`
+	FullToken   string `json:"full_token"`
+	Tap         string `json:"tap"`
+	Desc        string `json:"desc"`
+	Homepage    string `json:"homepage"`
+	Url         string `json:"url"`
+	Version     string `json:"version"`
+	AutoUpdates bool   `json:"auto_updates"`
+	Caveats     string `json:"caveats"`
+	DependsOn   struct {
 		Formula []string `json:"formula"`
 		Cask    []string `json:"cask"`
 	} `json:"depends_on"`
@@ -233,8 +251,16 @@ type brewInfoCask struct {
 		Formula []string `json:"formula"`
 		Cask    []string `json:"cask"`
 	} `json:"conflicts_with"`
-	Deprecated bool `json:"deprecated"`
-	Disabled   bool `json:"disabled"`
+	Deprecated                    bool   `json:"deprecated"`
+	DeprecationDate               string `json:"deprecation_date"`
+	DeprecationReason             string `json:"deprecation_reason"`
+	DeprecationReplacementFormula string `json:"deprecation_replacement_formula"`
+	DeprecationReplacementCask    string `json:"deprecation_replacement_cask"`
+	Disabled                      bool   `json:"disabled"`
+	DisableDate                   string `json:"disable_date"`
+	DisableReason                 string `json:"disable_reason"`
+	DisableReplacementFormula     string `json:"disable_replacement_formula"`
+	DisableReplacementCask        string `json:"disable_replacement_cask"`
 }
 
 type brewInfoV2 struct {

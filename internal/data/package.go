@@ -53,6 +53,10 @@ type Package struct {
 	InstallStatus     InstallStatus
 	UpdateStatus      UpdateStatus
 	DeprecationStatus DeprecationStatus
+	DeprecationDate   string
+	DeprecationReason string
+	Replacement       string
+	Caveats           string
 	Size              int64  // Size in kbs
 	FormattedSize     string // Formated size like 24.5MB, 230KB
 	InstallSupported  bool   // Whether installing the package is supported in taproom

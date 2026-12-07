@@ -134,6 +134,18 @@ func (m *DetailsPanelModel) updatePanel() {
 	fmt.Fprintf(&b, "Installs (90d): %d\n", m.pkg.Installs90d)
 
 	fmt.Fprintf(&b, "\nStatus: %s\n", formatStatus(m.pkg))
+	if m.pkg.DeprecationStatus != data.Active {
+		if m.pkg.DeprecationReason != "" && m.pkg.DeprecationDate != "" {
+			fmt.Fprintf(&b, "Reason: %s (%s)\n", m.pkg.DeprecationReason, m.pkg.DeprecationDate)
+		} else if m.pkg.DeprecationReason != "" {
+			fmt.Fprintf(&b, "Reason: %s\n", m.pkg.DeprecationReason)
+		} else if m.pkg.DeprecationDate != "" {
+			fmt.Fprintf(&b, "Date: %s\n", m.pkg.DeprecationDate)
+		}
+		if m.pkg.Replacement != "" {
+			fmt.Fprintf(&b, "Replacement: %s\n", m.pkg.Replacement)
+		}
+	}
 	if m.pkg.InstallStatus != data.Uninstalled {
 		fmt.Fprintf(&b, "Size: %s\n", m.pkg.FormattedSize)
 		fmt.Fprintf(&b, "Installed on: %s\n", m.pkg.InstalledDate)
@@ -195,6 +207,10 @@ func (m *DetailsPanelModel) updatePanel() {
 				}
 			}
 		}
+	}
+
+	if caveats := strings.TrimSpace(m.pkg.Caveats); caveats != "" {
+		fmt.Fprintf(&b, "\nCaveats:\n%s\n", caveats)
 	}
 
 	m.content = b.String()

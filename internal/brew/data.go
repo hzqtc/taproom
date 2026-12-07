@@ -246,7 +246,46 @@ func mapInstallInfo(info []*installInfo) map[string]*installInfo {
 	return installedMap
 }
 
+func formatDeprecationReason(reason string) string {
+	if after, ok := strings.CutPrefix(reason, ":"); ok {
+		return strings.ReplaceAll(after, "_", " ")
+	}
+	return reason
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+func extractDeprecationInfo(deprecate, disable *deprecationArgs) (data.DeprecationStatus, string, string, string) {
+	if disable != nil {
+		return data.Deleted, disable.Date, formatDeprecationReason(disable.Because), firstNonEmpty(disable.ReplacementFormula, disable.ReplacementCask)
+	}
+	if deprecate != nil {
+		return data.Deprecated, deprecate.Date, formatDeprecationReason(deprecate.Because), firstNonEmpty(deprecate.ReplacementFormula, deprecate.ReplacementCask)
+	}
+	return data.Active, "", "", ""
+}
+
 func packageFromTapFormula(name string, f *brewInfoFormula, installs90d int, inst *installInfo) *data.Package {
+	status, depDate, depReason, replacement := data.Active, "", "", ""
+	if f.Disabled {
+		status = data.Deleted
+		depDate = f.DisableDate
+		depReason = formatDeprecationReason(f.DisableReason)
+		replacement = firstNonEmpty(f.DisableReplacementFormula, f.DisableReplacementCask)
+	} else if f.Deprecated {
+		status = data.Deprecated
+		depDate = f.DeprecationDate
+		depReason = formatDeprecationReason(f.DeprecationReason)
+		replacement = firstNonEmpty(f.DeprecationReplacementFormula, f.DeprecationReplacementCask)
+	}
+
 	pkg := data.Package{
 		Name:              name,
 		Aliases:           util.SortAndUniq(slices.Clone(f.Aliases)),
@@ -260,18 +299,14 @@ func packageFromTapFormula(name string, f *brewInfoFormula, installs90d int, ins
 		BuildDependencies: util.Sort(slices.Clone(f.BuildDependencies)),
 		Conflicts:         util.Sort(slices.Clone(f.ConflictsWith)),
 		Installs90d:       installs90d,
-		DeprecationStatus: func() data.DeprecationStatus {
-			if f.Disabled {
-				return data.Deleted
-			}
-			if f.Deprecated {
-				return data.Deprecated
-			}
-			return data.Active
-		}(),
-		InstallSupported: true,
-		InstallStatus:    data.Uninstalled,
-		UpdateStatus:     data.NotApplicable,
+		DeprecationStatus: status,
+		DeprecationDate:   depDate,
+		DeprecationReason: depReason,
+		Replacement:       replacement,
+		Caveats:           f.Caveats,
+		InstallSupported:  true,
+		InstallStatus:     data.Uninstalled,
+		UpdateStatus:      data.NotApplicable,
 	}
 
 	if inst != nil {
@@ -281,30 +316,39 @@ func packageFromTapFormula(name string, f *brewInfoFormula, installs90d int, ins
 }
 
 func packageFromTapCask(name string, c *brewInfoCask, installs90d int, inst *installInfo) *data.Package {
+	status, depDate, depReason, replacement := data.Active, "", "", ""
+	if c.Disabled {
+		status = data.Deleted
+		depDate = c.DisableDate
+		depReason = formatDeprecationReason(c.DisableReason)
+		replacement = firstNonEmpty(c.DisableReplacementFormula, c.DisableReplacementCask)
+	} else if c.Deprecated {
+		status = data.Deprecated
+		depDate = c.DeprecationDate
+		depReason = formatDeprecationReason(c.DeprecationReason)
+		replacement = firstNonEmpty(c.DeprecationReplacementFormula, c.DeprecationReplacementCask)
+	}
+
 	pkg := data.Package{
-		Name:             name,
-		Tap:              c.Tap,
-		Version:          c.Version,
-		Desc:             c.Desc,
-		Homepage:         c.Homepage,
-		License:          "N/A",
-		Dependencies:     util.Sort(append(slices.Clone(c.DependsOn.Formula), c.DependsOn.Cask...)),
-		Conflicts:        util.Sort(append(slices.Clone(c.ConflictsWith.Formula), c.ConflictsWith.Cask...)),
-		Installs90d:      installs90d,
-		IsCask:           true,
-		InstallSupported: c.Url != "" && isInstallSupported(c.Url),
-		AutoUpdate:       c.AutoUpdates,
-		DeprecationStatus: func() data.DeprecationStatus {
-			if c.Disabled {
-				return data.Deleted
-			}
-			if c.Deprecated {
-				return data.Deprecated
-			}
-			return data.Active
-		}(),
-		InstallStatus: data.Uninstalled,
-		UpdateStatus:  data.NotApplicable,
+		Name:              name,
+		Tap:               c.Tap,
+		Version:           c.Version,
+		Desc:              c.Desc,
+		Homepage:          c.Homepage,
+		License:           "N/A",
+		Dependencies:      util.Sort(append(slices.Clone(c.DependsOn.Formula), c.DependsOn.Cask...)),
+		Conflicts:         util.Sort(append(slices.Clone(c.ConflictsWith.Formula), c.ConflictsWith.Cask...)),
+		Installs90d:       installs90d,
+		IsCask:            true,
+		InstallSupported:  c.Url != "" && isInstallSupported(c.Url),
+		AutoUpdate:        c.AutoUpdates,
+		DeprecationStatus: status,
+		DeprecationDate:   depDate,
+		DeprecationReason: depReason,
+		Replacement:       replacement,
+		Caveats:           c.Caveats,
+		InstallStatus:     data.Uninstalled,
+		UpdateStatus:      data.NotApplicable,
 	}
 
 	if inst != nil {
@@ -325,6 +369,7 @@ func packageFromFormula(name string, aliases []string, f *apiFormula, installs90
 	}
 
 	allAliases := util.SortAndUniq(append(aliases, f.Aliases...))
+	depStatus, depDate, depReason, replacement := extractDeprecationInfo(f.DeprecateArgs, f.DisableArgs)
 
 	pkg := data.Package{
 		Name:              name,
@@ -339,18 +384,14 @@ func packageFromFormula(name string, aliases []string, f *apiFormula, installs90
 		BuildDependencies: util.Sort(buildDeps),
 		Conflicts:         util.Sort(f.Conflicts),
 		Installs90d:       installs90d,
-		DeprecationStatus: func() data.DeprecationStatus {
-			if f.DisableArgs != nil {
-				return data.Deleted
-			}
-			if f.DeprecateArgs != nil {
-				return data.Deprecated
-			}
-			return data.Active
-		}(),
-		InstallSupported: true,
-		InstallStatus:    data.Uninstalled,
-		UpdateStatus:     data.NotApplicable,
+		DeprecationStatus: depStatus,
+		DeprecationDate:   depDate,
+		DeprecationReason: depReason,
+		Replacement:       replacement,
+		Caveats:           f.Caveats,
+		InstallSupported:  true,
+		InstallStatus:     data.Uninstalled,
+		UpdateStatus:      data.NotApplicable,
 	}
 
 	if inst != nil {
@@ -361,6 +402,7 @@ func packageFromFormula(name string, aliases []string, f *apiFormula, installs90
 }
 
 func packageFromCask(name string, c *apiCask, installs90d int, inst *installInfo) *data.Package {
+	depStatus, depDate, depReason, replacement := extractDeprecationInfo(c.DeprecateArgs, c.DisableArgs)
 	pkg := data.Package{
 		Name:         name,
 		Tap:          "homebrew/cask",
@@ -378,18 +420,13 @@ func packageFromCask(name string, c *apiCask, installs90d int, inst *installInfo
 			}
 			return false
 		}(),
-		AutoUpdate: c.AutoUpdates,
-		DeprecationStatus: func() data.DeprecationStatus {
-			if c.DisableArgs != nil {
-				return data.Deleted
-			}
-			if c.DeprecateArgs != nil {
-				return data.Deprecated
-			}
-			return data.Active
-		}(),
-		InstallStatus: data.Uninstalled,
-		UpdateStatus:  data.NotApplicable,
+		AutoUpdate:        c.AutoUpdates,
+		DeprecationStatus: depStatus,
+		DeprecationDate:   depDate,
+		DeprecationReason: depReason,
+		Replacement:       replacement,
+		InstallStatus:     data.Uninstalled,
+		UpdateStatus:      data.NotApplicable,
 	}
 
 	if inst != nil {
