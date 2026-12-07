@@ -1,6 +1,8 @@
 package model
 
 import (
+	"cmp"
+	"slices"
 	"strings"
 	"taproom/internal/brew"
 	"taproom/internal/data"
@@ -280,22 +282,30 @@ func (m *model) handleDetailsPanelKeys(msg tea.KeyMsg) tea.Cmd {
 	return cmd
 }
 
-// filterAndSortPackages updates the viewPackages based on current filters and sort mode.
+// filterPackages updates the viewPackages based on current filters and search query.
 func (m *model) filterPackages() tea.Cmd {
-	viewPackages := []*data.Package{}
+	type scoredPackage struct {
+		pkg   *data.Package
+		score int
+	}
 
 	searchQuery := strings.ToLower(m.search.Value())
 	keywords := strings.Fields(searchQuery)
+	hasSearch := len(keywords) > 0
+
+	var matched []scoredPackage
+	activeFilters := m.filterView.Value()
 
 	for i := range m.allPackages {
 		pkg := m.allPackages[i]
 
-		if !pkg.MatchKeywords(keywords) {
+		score, ok := pkg.ScoreKeywords(keywords)
+		if !ok {
 			continue
 		}
 
 		passesFilter := true
-		for _, f := range m.filterView.Value() {
+		for _, f := range activeFilters {
 			switch f {
 			case ui.FilterFormulae:
 				passesFilter = !pkg.IsCask
@@ -321,10 +331,24 @@ func (m *model) filterPackages() tea.Cmd {
 		}
 
 		if passesFilter {
-			viewPackages = append(viewPackages, pkg)
+			matched = append(matched, scoredPackage{pkg: pkg, score: score})
 		}
 	}
 
+	if hasSearch {
+		slices.SortFunc(matched, func(a, b scoredPackage) int {
+			if c := cmp.Compare(b.score, a.score); c != 0 {
+				return c
+			}
+			return cmp.Compare(a.pkg.Name, b.pkg.Name)
+		})
+	}
+
+	viewPackages := make([]*data.Package, len(matched))
+	for i, item := range matched {
+		viewPackages[i] = item.pkg
+	}
+
 	m.statsView.SetPackages(viewPackages)
-	return m.table.SetPackages(viewPackages)
+	return m.table.SetPackages(viewPackages, hasSearch)
 }

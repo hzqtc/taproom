@@ -166,10 +166,14 @@ func (m *PackageTableModel) SetDimensions(width, height int) {
 	m.UpdateRows()
 }
 
-func (m *PackageTableModel) SetPackages(pkgs []*data.Package) tea.Cmd {
+func (m *PackageTableModel) SetPackages(pkgs []*data.Package, preserveOrder bool) tea.Cmd {
 	selected := m.Selected()
 	m.packages = pkgs
-	m.sortRows()
+	if preserveOrder {
+		m.UpdateRows()
+	} else {
+		m.sortRows()
+	}
 	if m.Selected() != selected {
 		return m.sendSelectionChangedMsg()
 	} else {
