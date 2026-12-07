@@ -51,7 +51,10 @@ const (
 	caskAnalyticsJson    = "cask-analytics-90d.json"
 
 	urlCacheTtl = 6 * time.Hour
+	httpTimeout = 30 * time.Second
 )
+
+var httpClient = &http.Client{Timeout: httpTimeout}
 
 var flagInvalidateCache = pflag.BoolP("invalidate-cache", "i", false, "Invalidate cache and force re-downloading data")
 
@@ -267,7 +270,7 @@ func fetchUrlWithCache(url, cachePath string) ([]byte, error) {
 	}
 
 	// If cache is invalid or missing, fetch from URL
-	resp, err := http.Get(url)
+	resp, err := httpClient.Get(url)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch %s: %w", url, err)
 	}
@@ -282,14 +285,46 @@ func fetchUrlWithCache(url, cachePath string) ([]byte, error) {
 		return nil, fmt.Errorf("failed to read body from %s: %w", url, err)
 	}
 
-	// Save to cache
-	if err := os.MkdirAll(filepath.Dir(cachePath), 0755); err == nil {
-		if err := os.WriteFile(cachePath, body, 0644); err != nil {
-			// Log caching error but don't fail the request
-			log.Printf("Failed to write to cache at %s: %+v", cachePath, err)
-		}
+	// Save to cache atomically to avoid corrupting Homebrew's shared cache
+	if err := writeFileAtomic(cachePath, body); err != nil {
+		// Log caching error but don't fail the request
+		log.Printf("Failed to write to cache at %s: %+v", cachePath, err)
 	}
 
 	log.Printf("Downloaded %s", url)
 	return body, nil
+}
+
+func writeFileAtomic(path string, data []byte) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, ".taproom-cache-*")
+	if err != nil {
+		return err
+	}
+	tmpPath := tmp.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpPath)
+		}
+	}()
+
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmpPath, 0644); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpPath, path); err != nil {
+		return err
+	}
+	cleanup = false
+	return nil
 }
