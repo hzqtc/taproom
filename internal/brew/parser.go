@@ -268,6 +268,11 @@ type brewInfoV2 struct {
 	Casks    []*brewInfoCask    `json:"casks"`
 }
 
+type brewServiceInfo struct {
+	Name   string `json:"name"`
+	Status string `json:"status"`
+}
+
 func parseJwsJson[T any](data []byte, target *T) error {
 	jws := jwsJson{}
 	if err := json.Unmarshal(data, &jws); err != nil {

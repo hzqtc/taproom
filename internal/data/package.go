@@ -57,6 +57,7 @@ type Package struct {
 	DeprecationReason string
 	Replacement       string
 	Caveats           string
+	ServiceStatus     string // Empty if package has no brew service
 	Size              int64  // Size in kbs
 	FormattedSize     string // Formated size like 24.5MB, 230KB
 	InstallSupported  bool   // Whether installing the package is supported in taproom
@@ -171,10 +172,19 @@ func (pkg *Package) MarkUpgraded() {
 	pkg.InstalledDate = time.Now().Format(time.DateOnly)
 }
 
+func (pkg *Package) HasService() bool {
+	return pkg.ServiceStatus != ""
+}
+
+func (pkg *Package) IsServiceStarted() bool {
+	return pkg.ServiceStatus == "started"
+}
+
 func (pkg *Package) MarkUninstalled() {
 	pkg.InstallStatus = Uninstalled
 	pkg.InstalledVersion = ""
 	pkg.InstalledRevision = 0
+	pkg.ServiceStatus = ""
 	pkg.UpdateStatus = NotApplicable
 }
 

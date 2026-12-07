@@ -35,8 +35,11 @@ const (
 	BrewCommandUninstall  BrewCommand = "uninstall"
 	BrewCommandPin        BrewCommand = "pin"
 	BrewCommandUnpin      BrewCommand = "unpin"
-	BrewCommandCleanup    BrewCommand = "cleanup"
-	BrewCommandAutoremove BrewCommand = "autoremove"
+	BrewCommandCleanup        BrewCommand = "cleanup"
+	BrewCommandAutoremove     BrewCommand = "autoremove"
+	BrewCommandServiceStart   BrewCommand = "serviceStart"
+	BrewCommandServiceStop    BrewCommand = "serviceStop"
+	BrewCommandServiceRestart BrewCommand = "serviceRestart"
 )
 
 // --- Command Functions ---
@@ -168,6 +171,18 @@ func Autoremove(pkgs []*data.Package) tea.Cmd {
 	return tea.Batch(startCommand(), execute(BrewCommandAutoremove, pkgs, "autoremove"))
 }
 
+func StartService(pkg *data.Package) tea.Cmd {
+	return tea.Batch(startCommand(), execute(BrewCommandServiceStart, []*data.Package{pkg}, "services", "start", pkg.Name))
+}
+
+func StopService(pkg *data.Package) tea.Cmd {
+	return tea.Batch(startCommand(), execute(BrewCommandServiceStop, []*data.Package{pkg}, "services", "stop", pkg.Name))
+}
+
+func RestartService(pkg *data.Package) tea.Cmd {
+	return tea.Batch(startCommand(), execute(BrewCommandServiceRestart, []*data.Package{pkg}, "services", "restart", pkg.Name))
+}
+
 func UpdatePackageForAction(command BrewCommand, pkgs []*data.Package) {
 	switch command {
 	case BrewCommandUpgradeAll, BrewCommandUpgrade:
@@ -196,6 +211,14 @@ func UpdatePackageForAction(command BrewCommand, pkgs []*data.Package) {
 	case BrewCommandUnpin:
 		for _, pkg := range pkgs {
 			pkg.MarkUnpinned()
+		}
+	case BrewCommandServiceStart, BrewCommandServiceRestart:
+		for _, pkg := range pkgs {
+			pkg.ServiceStatus = "started"
+		}
+	case BrewCommandServiceStop:
+		for _, pkg := range pkgs {
+			pkg.ServiceStatus = "none"
 		}
 	}
 }

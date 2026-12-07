@@ -40,7 +40,8 @@ func LoadData(fetchAnalytics, fetchSize bool, loadingPrgs *loading.LoadingProgre
 		caskAnalytics90dChan := make(chan apiCaskAnalytics, 1)
 		formulaInstallInfoChan := make(chan []*installInfo, 1)
 		caskInstallInfoChan := make(chan []*installInfo, 1)
-		loadingTasksNum := 6
+		servicesChan := make(chan map[string]string, 1)
+		loadingTasksNum := 7
 		errChan := make(chan error, loadingTasksNum)
 
 		var pkgs internalPackages
@@ -48,6 +49,7 @@ func LoadData(fetchAnalytics, fetchSize bool, loadingPrgs *loading.LoadingProgre
 		var formulaAnalytics90d apiFormulaAnalytics
 		var caskAnalytics90d apiCaskAnalytics
 		var formulaInstallInfo, caskInstallInfo []*installInfo
+		var services map[string]string
 
 		go fetchInternalPackages(packagesChan, errChan)
 		loadingPrgs.AddTask(packagesChan, "Loading all Packages")
@@ -65,6 +67,8 @@ func LoadData(fetchAnalytics, fetchSize bool, loadingPrgs *loading.LoadingProgre
 		loadingPrgs.AddTask(formulaInstallInfoChan, "Loading formulae installation data")
 		go fetchInstalledCask(fetchSize, caskInstallInfoChan)
 		loadingPrgs.AddTask(caskInstallInfoChan, "Loading casks installation data")
+		go fetchServices(servicesChan)
+		loadingPrgs.AddTask(servicesChan, "Loading brew services")
 
 		// Update brew in the background, we don't depend on `brew` command to get data
 		// But we need brew to be updated when install/upgrade packages
@@ -84,6 +88,8 @@ func LoadData(fetchAnalytics, fetchSize bool, loadingPrgs *loading.LoadingProgre
 				loadingPrgs.MarkCompleted(formulaInstallInfoChan)
 			case caskInstallInfo = <-caskInstallInfoChan:
 				loadingPrgs.MarkCompleted(caskInstallInfoChan)
+			case services = <-servicesChan:
+				loadingPrgs.MarkCompleted(servicesChan)
 			case err := <-errChan:
 				return DataLoadingErrMsg{err}
 			}
@@ -96,6 +102,7 @@ func LoadData(fetchAnalytics, fetchSize bool, loadingPrgs *loading.LoadingProgre
 			caskAnalytics90d,
 			formulaInstallInfo,
 			caskInstallInfo,
+			services,
 		)
 		return DataLoadedMsg{Packages: allBrewPackages}
 	}
@@ -118,6 +125,7 @@ func processAllData(
 	formulaAnalytics90d apiFormulaAnalytics,
 	caskAnalytics90d apiCaskAnalytics,
 	formulaInstallInfo, caskInstallInfo []*installInfo,
+	services map[string]string,
 ) []*data.Package {
 	formulaInstalls90d := mapFormulaeInstalls(formulaAnalytics90d) // formula name to 90d installs
 	caskInstalls90d := mapCaskInstalls(caskAnalytics90d)           // cask name to 90d installs
@@ -185,12 +193,21 @@ func processAllData(
 		}
 	}
 
-	// Post processing: populate dependents
+	// Post processing: populate dependents and service status
 	for _, pkg := range packages {
 		if pkg.IsCask {
 			pkg.Dependents = util.SortAndUniq(caskDependents[pkg.Name])
 		} else {
 			pkg.Dependents = util.SortAndUniq(formulaDependents[pkg.Name])
+			if pkg.InstallStatus != data.Uninstalled && len(services) > 0 {
+				if status, ok := services[pkg.Name]; ok {
+					pkg.ServiceStatus = status
+				} else if i := strings.LastIndex(pkg.Name, "/"); i != -1 {
+					if status, ok := services[pkg.Name[i+1:]]; ok {
+						pkg.ServiceStatus = status
+					}
+				}
+			}
 		}
 	}
 

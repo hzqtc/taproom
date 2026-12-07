@@ -95,7 +95,11 @@ func (m HelpModel) View() string {
 	fmt.Fprintf(&b, "%s", keyStyle.Render("L"))
 	fmt.Fprintf(&b, ": cleanup ")
 	fmt.Fprintf(&b, "%s", keyStyle.Render("A"))
-	fmt.Fprintf(&b, ": autoremove")
+	fmt.Fprintf(&b, ": autoremove ")
+	fmt.Fprintf(&b, "%s", keyStyle.Render("m"))
+	fmt.Fprintf(&b, ": start/stop svc ")
+	fmt.Fprintf(&b, "%s", keyStyle.Render("M"))
+	fmt.Fprintf(&b, ": restart svc")
 
 	return m.style.Render(b.String())
 }

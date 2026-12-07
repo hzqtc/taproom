@@ -166,7 +166,7 @@ func TestProcessAllDataWithCustomTapNameCollision(t *testing.T) {
 		},
 	}
 
-	result := processAllData(corePkgs, customPkgs, apiFormulaAnalytics{}, apiCaskAnalytics{}, installedFormulae, nil)
+	result := processAllData(corePkgs, customPkgs, apiFormulaAnalytics{}, apiCaskAnalytics{}, installedFormulae, nil, nil)
 
 	byName := make(map[string]*data.Package, len(result))
 	for _, p := range result {
@@ -242,7 +242,7 @@ func TestGetPackageFormulaCaskCollision(t *testing.T) {
 		},
 	}
 
-	processAllData(pkgs, brewInfoV2{}, apiFormulaAnalytics{}, apiCaskAnalytics{}, nil, nil)
+	processAllData(pkgs, brewInfoV2{}, apiFormulaAnalytics{}, apiCaskAnalytics{}, nil, nil, nil)
 
 	formula := GetPackage("docker", false)
 	if formula == nil || formula.IsCask || formula.Desc != "Docker formula" {
@@ -269,7 +269,7 @@ func TestIsOrphanedDep(t *testing.T) {
 		{name: "orphan-dep", tap: coreTap, version: "1.0", onRequest: false},
 	}
 
-	processAllData(pkgs, brewInfoV2{}, apiFormulaAnalytics{}, apiCaskAnalytics{}, installed, nil)
+	processAllData(pkgs, brewInfoV2{}, apiFormulaAnalytics{}, apiCaskAnalytics{}, installed, nil, nil)
 
 	if IsOrphanedDep(GetPackage("app", false)) {
 		t.Errorf("explicitly installed app should not be orphaned")

@@ -149,6 +149,16 @@ func (m *DetailsPanelModel) updatePanel() {
 	if m.pkg.InstallStatus != data.Uninstalled {
 		fmt.Fprintf(&b, "Size: %s\n", m.pkg.FormattedSize)
 		fmt.Fprintf(&b, "Installed on: %s\n", m.pkg.InstalledDate)
+		if m.pkg.HasService() {
+			svcStatus := m.pkg.ServiceStatus
+			if svcStatus == "none" {
+				svcStatus = "stopped"
+			}
+			if m.pkg.IsServiceStarted() {
+				svcStatus = installedStyle.Render(svcStatus)
+			}
+			fmt.Fprintf(&b, "Service: %s\n", svcStatus)
+		}
 	}
 
 	if len(m.pkg.Conflicts) > 0 {

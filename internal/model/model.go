@@ -240,6 +240,18 @@ func (m *model) handleTableKeys(msg tea.KeyMsg) tea.Cmd {
 		if !m.isExecuting && len(orphanedPkgs) > 0 {
 			cmd = brew.Autoremove(orphanedPkgs)
 		}
+	case key.Matches(msg, m.keys.ToggleService):
+		if !m.isExecuting && selectedPkg != nil && selectedPkg.HasService() {
+			if selectedPkg.IsServiceStarted() {
+				cmd = brew.StopService(selectedPkg)
+			} else {
+				cmd = brew.StartService(selectedPkg)
+			}
+		}
+	case key.Matches(msg, m.keys.RestartService):
+		if !m.isExecuting && selectedPkg != nil && selectedPkg.HasService() {
+			cmd = brew.RestartService(selectedPkg)
+		}
 
 	default:
 		m.filterView, cmd = m.filterView.Update(msg)

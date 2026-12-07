@@ -21,8 +21,10 @@ type keyMap struct {
 	Remove       key.Binding
 	Pin          key.Binding
 	Unpin        key.Binding
-	CleanUp      key.Binding
-	Autoremove   key.Binding
+	CleanUp        key.Binding
+	Autoremove     key.Binding
+	ToggleService  key.Binding
+	RestartService key.Binding
 }
 
 // defaultKeyMap returns a map of default keybindings.
@@ -45,7 +47,9 @@ func defaultKeyMap() keyMap {
 		Remove:       key.NewBinding(key.WithKeys("x")),
 		Pin:          key.NewBinding(key.WithKeys("p")),
 		Unpin:        key.NewBinding(key.WithKeys("P")),
-		CleanUp:      key.NewBinding(key.WithKeys("L")),
-		Autoremove:   key.NewBinding(key.WithKeys("A")),
+		CleanUp:        key.NewBinding(key.WithKeys("L")),
+		Autoremove:     key.NewBinding(key.WithKeys("A")),
+		ToggleService:  key.NewBinding(key.WithKeys("m")),
+		RestartService: key.NewBinding(key.WithKeys("M")),
 	}
 }
