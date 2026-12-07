@@ -44,7 +44,7 @@ var brewPrefix = func() string {
 	return strings.TrimSpace(string(bytes))
 }()
 
-var pinnedPackages = func() map[string]bool {
+func getPinnedPackages() map[string]bool {
 	formulae := make(map[string]bool)
 
 	dir := filepath.Join(brewPrefix, "var/homebrew/pinned")
@@ -57,7 +57,7 @@ var pinnedPackages = func() map[string]bool {
 		formulae[entry.Name()] = true
 	}
 	return formulae
-}()
+}
 
 func fetchInstalledFormula(fetchSize bool, resultCh chan []*installInfo) {
 	fetchInstalledPackages(
@@ -102,12 +102,13 @@ func fetchInstalledPackages(installDir string, fetcher func(string) *installInfo
 		}
 	}
 
+	pinned := getPinnedPackages()
 	for range numPackages {
 		info := <-installInfoCh
 		if info == nil {
 			continue
 		}
-		info.pinned = pinnedPackages[info.name]
+		info.pinned = pinned[info.name]
 		infoList = append(infoList, info)
 	}
 	resultCh <- infoList
