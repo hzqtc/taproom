@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestGetFormulaInstallInfoWithMissingReceipt(t *testing.T) {
@@ -94,5 +95,30 @@ func TestGetFormulaInstallInfoWithRevision(t *testing.T) {
 
 	if info.tap != "homebrew/core" {
 		t.Errorf("expected tap %q, got %q", "homebrew/core", info.tap)
+	}
+}
+
+func TestGetFormulaInstallInfoMultipleVersionsPicksNewest(t *testing.T) {
+	tmpDir := t.TempDir()
+	formulaDir := filepath.Join(tmpDir, "jq")
+	olderDir := filepath.Join(formulaDir, "1.7.1")
+	newerDir := filepath.Join(formulaDir, "1.8.2")
+
+	for _, d := range []string{olderDir, newerDir} {
+		if err := os.MkdirAll(d, 0755); err != nil {
+			t.Fatalf("failed to create dir %s: %v", d, err)
+		}
+	}
+
+	now := time.Now()
+	_ = os.Chtimes(olderDir, now.Add(-2*time.Hour), now.Add(-2*time.Hour))
+	_ = os.Chtimes(newerDir, now.Add(-1*time.Hour), now.Add(-1*time.Hour))
+
+	info := getFormulaInstallInfo(false, formulaDir)
+	if info == nil {
+		t.Fatal("expected non-nil installInfo")
+	}
+	if info.version != "1.8.2" {
+		t.Errorf("expected newest version %q, got %q", "1.8.2", info.version)
 	}
 }

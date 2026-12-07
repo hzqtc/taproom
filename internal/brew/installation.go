@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type installInfo struct {
@@ -114,23 +115,44 @@ func fetchInstalledPackages(installDir string, fetcher func(string) *installInfo
 	resultCh <- infoList
 }
 
+// findLatestVersionSubdir returns the most recently modified non-hidden
+// subdirectory name and its Unix modification timestamp.
+func findLatestVersionSubdir(dir string) (string, int64, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return "", 0, err
+	}
+
+	var latestName string
+	var latestModTime time.Time
+	for _, entry := range entries {
+		name := entry.Name()
+		if name == "" || name[0] == '.' {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			continue
+		}
+		if latestName == "" || info.ModTime().After(latestModTime) {
+			latestName = name
+			latestModTime = info.ModTime()
+		}
+	}
+
+	var ts int64
+	if latestName != "" {
+		ts = latestModTime.Unix()
+	}
+	return latestName, ts, nil
+}
+
 func getFormulaInstallInfo(fetchSize bool, path string) *installInfo {
 	name := filepath.Base(path)
-	entries, err := os.ReadDir(path)
-	var subdir string
+	subdir, _, err := findLatestVersionSubdir(path)
 	if err != nil {
 		log.Printf("failed to get formula install info from %s: %v", path, err)
 		return nil
-	} else {
-		for _, entry := range entries {
-			// Expect only one subdirectory, which name is the formula version
-			subdir = entry.Name()
-			if subdir == "" || subdir[0] == '.' {
-				continue
-			} else {
-				break
-			}
-		}
 	}
 	path = filepath.Join(path, subdir)
 
@@ -172,31 +194,9 @@ func getCaskInstallInfo(fetchSize bool, path string) *installInfo {
 		size = fetchDirSize(path, true)
 	}
 
-	var version string
-	var timestamp int64
-	entries, err := os.ReadDir(path)
+	version, timestamp, err := findLatestVersionSubdir(path)
 	if err != nil {
 		log.Printf("failed to get cask version and install time: %v", err)
-	} else {
-		for _, entry := range entries {
-			name := entry.Name()
-			if name == "" || name[0] == '.' {
-				continue
-			}
-
-			// Expect only one subdirectory, which name is the cask version
-			// This is more up-to-date than the version in INSTALL_RECEIPT.json
-			version = name
-
-			info, err := os.Stat(filepath.Join(path, name))
-			if err != nil {
-				log.Printf("failed to get cask install time: %v", err)
-			} else {
-				timestamp = info.ModTime().Unix()
-			}
-
-			break
-		}
 	}
 
 	info := installInfo{
