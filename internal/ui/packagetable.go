@@ -55,10 +55,11 @@ type PackageTableModel struct {
 	style lipgloss.Style
 
 	// State
-	sortColumn     packageTableColumn
-	sortReversed   bool
-	columns        []packageTableColumn // Enabled table columns
-	visibleColumns []packageTableColumn // Columns currently visible in the UI, depending on screen width
+	sortColumn        packageTableColumn
+	sortReversed      bool
+	hideSortIndicator bool
+	columns           []packageTableColumn // Enabled table columns
+	visibleColumns    []packageTableColumn // Columns currently visible in the UI, depending on screen width
 
 	// Key bindings
 	sortNext    key.Binding
@@ -169,6 +170,10 @@ func (m *PackageTableModel) SetDimensions(width, height int) {
 func (m *PackageTableModel) SetPackages(pkgs []*data.Package, preserveOrder bool) tea.Cmd {
 	selected := m.Selected()
 	m.packages = pkgs
+	if m.hideSortIndicator != preserveOrder {
+		m.hideSortIndicator = preserveOrder
+		m.updateColumns()
+	}
 	if preserveOrder {
 		m.UpdateRows()
 	} else {
@@ -231,6 +236,7 @@ func (m *PackageTableModel) sortNextColumn() {
 		if m.isColumnVisible(newCol) && newCol.sortable() {
 			m.sortColumn = newCol
 			m.sortReversed = newCol.reverseSort()
+			m.hideSortIndicator = false
 			// Needs to update column because sorting indicator changed
 			m.updateColumns()
 			m.sortRows()
@@ -246,6 +252,7 @@ func (m *PackageTableModel) sortPrevColumn() {
 		if m.isColumnVisible(newCol) && newCol.sortable() {
 			m.sortColumn = newCol
 			m.sortReversed = newCol.reverseSort()
+			m.hideSortIndicator = false
 			// Needs to update column because sorting indicator changed
 			m.updateColumns()
 			m.sortRows()
@@ -257,6 +264,7 @@ func (m *PackageTableModel) sortPrevColumn() {
 
 func (m *PackageTableModel) toggleSortDirection() {
 	m.sortReversed = !m.sortReversed
+	m.hideSortIndicator = false
 	m.updateColumns()
 	m.sortRows()
 }
@@ -316,7 +324,7 @@ func (m *PackageTableModel) getVisibleCols() ([]packageTableColumn, []table.Colu
 		colTitle := col.String()
 		colWidth := col.width()
 		// Add sort indicator
-		if col == m.sortColumn {
+		if !m.hideSortIndicator && col == m.sortColumn {
 			if m.sortReversed {
 				colTitle = fmt.Sprintf("↓ %s", colTitle)
 			} else {
