@@ -104,8 +104,24 @@ The app's behavior can be further customized with command-line flags:
 - `--theme`: color theme for light/dark terminal backgrounds (`auto`, `light`, `dark`; default: `auto`)
   - By default, taproom auto-detects your terminal's background color and picks a matching palette
   - Use `--theme light` or `--theme dark` to override if auto-detection doesn't work for your terminal
+- `--config`: path to a TOML config file (default: `~/.config/taproom/config.toml` or `$XDG_CONFIG_HOME/taproom/config.toml`)
 
 Run `taproom -h` to learn more about the command line flags.
+
+### Config File
+
+Instead of passing flags on every launch, you can store defaults in `~/.config/taproom/config.toml` (or `$XDG_CONFIG_HOME/taproom/config.toml`). CLI flags always override values from the config file.
+
+See [`config.example.toml`](config.example.toml) for all supported options:
+
+```toml
+theme = "auto"
+sort_column = "Installs"
+hide_columns = ["Tap"]
+filters = ["Active"]
+hide_help = true
+load_timer = true
+```
 
 ## 🛠️ Built With
 

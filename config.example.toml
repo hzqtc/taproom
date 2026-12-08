@@ -1,0 +1,34 @@
+# Example configuration for taproom
+# Copy to ~/.config/taproom/config.toml (or $XDG_CONFIG_HOME/taproom/config.toml),
+# or pass a custom path with `taproom --config /path/to/config.toml`.
+#
+# Both snake_case and kebab-case keys are accepted (e.g. sort_column or sort-column).
+# Any flag passed on the command line overrides the corresponding setting here.
+
+# Color theme for light/dark terminal backgrounds.
+# Allowed values: "auto", "light", "dark" (default: "auto")
+theme = "auto"
+
+# Initial column to sort by (can still be changed in-app with 's', 'S', and 'r').
+# Allowed values: "Name", "Tap", "Installs", "Size", "Installed", "Status" (default: "Name")
+sort_column = "Name"
+
+# Columns to hide (also skips loading data for hidden columns like Installs/Size).
+# Allowed values: "Version", "Tap", "Description", "Installs", "Size", "Installed", "Status"
+hide_columns = []
+
+# Initial filters to enable (combined with AND).
+# Allowed values: "Formulae", "Casks", "Installed", "Expl. Installed",
+#                 "Uninstalled", "Outdated", "Active", "Orphaned"
+# Mutually exclusive groups:
+#   - ("Formulae", "Casks")
+#   - ("Installed", "Expl. Installed", "Uninstalled")
+#   - ("Outdated", "Uninstalled")
+#   - ("Orphaned", "Expl. Installed", "Uninstalled")
+filters = []
+
+# Hide the help bar at the bottom on startup (toggleable in-app with '?').
+hide_help = false
+
+# Show an elapsed timer on the loading screen.
+load_timer = false
