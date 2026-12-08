@@ -93,6 +93,10 @@ func (m *DetailsPanelModel) SetDimension(width, height int) {
 	m.renderContent(false)
 }
 
+func (m *DetailsPanelModel) Package() *data.Package {
+	return m.pkg
+}
+
 func (m *DetailsPanelModel) SetPackage(pkg *data.Package) {
 	if pkg == nil {
 		m.pkg = nil

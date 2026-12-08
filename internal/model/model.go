@@ -276,6 +276,18 @@ func (m *model) handleDetailsPanelKeys(msg tea.KeyMsg) tea.Cmd {
 	case key.Matches(msg, m.keys.Esc):
 		m.focusMode = focusTable
 		m.updateFocusBorder()
+	case key.Matches(msg, m.keys.LocateInTable):
+		if pkg := m.detailPanel.Package(); pkg != nil {
+			if !m.table.SelectPackage(pkg) {
+				// Package is hidden by active search/filters; clear them to locate it
+				m.search.Clear()
+				m.filterView.Clear()
+				m.filterPackages()
+				m.table.SelectPackage(pkg)
+			}
+			m.focusMode = focusTable
+			m.updateFocusBorder()
+		}
 	default:
 		m.detailPanel, cmd = m.detailPanel.Update(msg)
 	}

@@ -206,6 +206,16 @@ func (m *PackageTableModel) Selected() *data.Package {
 	}
 }
 
+func (m *PackageTableModel) SelectPackage(pkg *data.Package) bool {
+	for i, p := range m.packages {
+		if p == pkg {
+			m.table.SetCursor(i)
+			return true
+		}
+	}
+	return false
+}
+
 func (m *PackageTableModel) sendSelectionChangedMsg() tea.Cmd {
 	return func() tea.Msg {
 		return TableSelectionChangedMsg{

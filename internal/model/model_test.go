@@ -40,3 +40,28 @@ func TestFilterPackagesByInstallStatus(t *testing.T) {
 		})
 	}
 }
+
+func TestLocateDetailsPackageInTable(t *testing.T) {
+	pkgA := &data.Package{Name: "alpha", InstallStatus: data.ExplicitlyInstalled}
+	pkgB := &data.Package{Name: "beta", InstallStatus: data.Uninstalled}
+
+	m := InitialModel()
+	m.allPackages = []*data.Package{pkgA, pkgB}
+	// Filter to installed only (so beta is hidden from table)
+	m.filterView, _ = m.filterView.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'i'}})
+	m.filterPackages()
+
+	// Inspect beta in Details panel and focus Details
+	m.detailPanel.SetPackage(pkgB)
+	m.focusMode = focusDetail
+
+	// Press 'f' in Details to locate beta in table
+	m.handleDetailsPanelKeys(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'f'}})
+
+	if m.focusMode != focusTable {
+		t.Errorf("focusMode = %v, want focusTable", m.focusMode)
+	}
+	if m.table.Selected() != pkgB {
+		t.Errorf("selected table package = %v, want %v", m.table.Selected(), pkgB)
+	}
+}
