@@ -111,10 +111,6 @@ func (m *FilterViewModel) SetWidth(w int) {
 		Width(w)
 }
 
-func (m *FilterViewModel) Clear() {
-	m.fg.reset()
-}
-
 func (m *FilterViewModel) Value() []Filter {
 	return m.fg.split()
 }

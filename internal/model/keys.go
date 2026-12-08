@@ -10,9 +10,8 @@ type keyMap struct {
 	Enter       key.Binding
 	Esc         key.Binding
 	Refresh     key.Binding
-	ToggleHelp    key.Binding
-	LocateInTable key.Binding
-	Quit          key.Binding
+	ToggleHelp  key.Binding
+	Quit        key.Binding
 
 	// Package Commands
 	OpenHomePage key.Binding
@@ -38,9 +37,8 @@ func defaultKeyMap() keyMap {
 		Enter:       key.NewBinding(key.WithKeys("enter")),
 		Esc:         key.NewBinding(key.WithKeys("esc")),
 		Refresh:     key.NewBinding(key.WithKeys("R")),
-		ToggleHelp:    key.NewBinding(key.WithKeys("?")),
-		LocateInTable: key.NewBinding(key.WithKeys("f")),
-		Quit:          key.NewBinding(key.WithKeys("q", "ctrl+c")),
+		ToggleHelp:  key.NewBinding(key.WithKeys("?")),
+		Quit:        key.NewBinding(key.WithKeys("q", "ctrl+c")),
 
 		// Package Commands
 		OpenHomePage: key.NewBinding(key.WithKeys("h")),
