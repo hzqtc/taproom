@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"fmt"
+	"os"
+
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -38,7 +41,8 @@ var flagFilters = pflag.StringSliceP(
 func NewFilterViewModel() FilterViewModel {
 	fg, err := parseFilterGroup(*flagFilters)
 	if err != nil {
-		fg = emptyFilterGroup
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 
 	return FilterViewModel{
