@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"taproom/internal/config"
 	"taproom/internal/model"
 	"taproom/internal/ui"
 	"taproom/internal/util"
@@ -32,6 +33,11 @@ func main() {
 	if *flagShowHelp {
 		pflag.Usage()
 		os.Exit(0)
+	}
+
+	if err := config.Apply(pflag.CommandLine); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 
 	ui.InitTheme()
