@@ -76,7 +76,7 @@ func parseColumnName(name string) (packageTableColumn, error) {
 		return colInstalls, nil
 	case "Size":
 		return colSize, nil
-	case "Date", "InstalledDate":
+	case "Installed":
 		return colInstalledDate, nil
 	case "Status":
 		return colStatus, nil
