@@ -183,6 +183,7 @@ func (pkg *Package) MarkUninstalled() {
 	pkg.InstallStatus = Uninstalled
 	pkg.InstalledVersion = ""
 	pkg.InstalledRevision = 0
+	pkg.InstalledDate = ""
 	pkg.ServiceStatus = ""
 	pkg.UpdateStatus = NotApplicable
 }

@@ -19,6 +19,7 @@ const (
 	colDescription                           // Brief description
 	colInstalls                              // Number of installs in the last 90 days
 	colSize                                  // Size of the package on disk
+	colInstalledDate                         // Date when the package was installed
 	colStatus                                // Calculated status such as deprecated, installed, outdated, pinned
 
 	totalNumColumns
@@ -31,8 +32,9 @@ var colWidthMap = map[packageTableColumn]int{
 	colTap:         15,
 	colDescription: 30,
 	colInstalls:    10,
-	colSize:        8,
-	colStatus:      15,
+	colSize:          8,
+	colInstalledDate: 10,
+	colStatus:        15,
 }
 
 func (c packageTableColumn) String() string {
@@ -51,6 +53,8 @@ func (c packageTableColumn) String() string {
 		return "Installs"
 	case colSize:
 		return "Size"
+	case colInstalledDate:
+		return "Date"
 	case colStatus:
 		return "Status"
 	default:
@@ -72,6 +76,8 @@ func parseColumnName(name string) (packageTableColumn, error) {
 		return colInstalls, nil
 	case "Size":
 		return colSize, nil
+	case "Date", "InstalledDate":
+		return colInstalledDate, nil
 	case "Status":
 		return colStatus, nil
 	default:
@@ -84,15 +90,15 @@ func (c packageTableColumn) hideable() bool {
 }
 
 func (c packageTableColumn) sortable() bool {
-	return c == colName || c == colTap || c == colInstalls || c == colSize || c == colStatus
+	return c == colName || c == colTap || c == colInstalls || c == colSize || c == colInstalledDate || c == colStatus
 }
 
 func (c packageTableColumn) reverseSort() bool {
-	return c == colInstalls || c == colSize
+	return c == colInstalls || c == colSize || c == colInstalledDate
 }
 
 func (c packageTableColumn) rightAligned() bool {
-	return c == colInstalls || c == colSize
+	return c == colInstalls || c == colSize || c == colInstalledDate
 }
 
 func (c packageTableColumn) width() int {
@@ -124,6 +130,12 @@ func (c packageTableColumn) getColumnData(pkg *data.Package) string {
 	case colSize:
 		if pkg.InstallStatus != data.Uninstalled {
 			return pkg.FormattedSize
+		} else {
+			return "N/A"
+		}
+	case colInstalledDate:
+		if pkg.InstallStatus != data.Uninstalled && pkg.InstalledDate != "" {
+			return pkg.InstalledDate
 		} else {
 			return "N/A"
 		}

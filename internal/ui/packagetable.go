@@ -19,13 +19,13 @@ var (
 	flagHideCols = pflag.StringSlice(
 		"hide-columns",
 		[]string{},
-		"Hide specific columns seprated by comma (no spaces): Version, Tap, Description, Installs, Size, Status",
+		"Hide specific columns separated by comma (no spaces): Version, Tap, Description, Installs, Size, Date, Status",
 	)
 	flagSortColumn = pflag.StringP(
 		"sort-column",
 		"s",
 		"Name",
-		"Choose which column (Name, Tap, Installs, Size, Status) to sort by initially",
+		"Choose which column (Name, Tap, Installs, Size, Date, Status) to sort by initially",
 	)
 )
 
@@ -282,6 +282,8 @@ func (m *PackageTableModel) sortRows() {
 			diff = cmp.Compare(a.Installs90d, b.Installs90d)
 		case colSize:
 			diff = cmp.Compare(a.Size, b.Size)
+		case colInstalledDate:
+			diff = cmp.Compare(a.InstalledDate, b.InstalledDate)
 		case colStatus:
 			diff = cmp.Compare(a.DisplayStatus(), b.DisplayStatus())
 		}
