@@ -12,26 +12,26 @@ const (
 )
 
 const (
-	colSymbol      packageTableColumn = iota // Symbol to differentiate formula vs cask
-	colName                                  // Name of the formula or token of the cask, unique identifier when combine with IsCask
-	colVersion                               // Newest version
-	colTap                                   // Homebrew tap
-	colDescription                           // Brief description
-	colInstalls                              // Number of installs in the last 90 days
-	colSize                                  // Size of the package on disk
-	colInstalledDate                         // Date when the package was installed
-	colStatus                                // Calculated status such as deprecated, installed, outdated, pinned
+	colSymbol        packageTableColumn = iota // Symbol to differentiate formula vs cask
+	colName                                    // Name of the formula or token of the cask, unique identifier when combine with IsCask
+	colVersion                                 // Newest version
+	colTap                                     // Homebrew tap
+	colDescription                             // Brief description
+	colInstalls                                // Number of installs in the last 90 days
+	colSize                                    // Size of the package on disk
+	colInstalledDate                           // Date when the package was installed
+	colStatus                                  // Calculated status such as deprecated, installed, outdated, pinned
 
 	totalNumColumns
 )
 
 var colWidthMap = map[packageTableColumn]int{
-	colSymbol:      1,
-	colName:        15,
-	colVersion:     15,
-	colTap:         15,
-	colDescription: 30,
-	colInstalls:    10,
+	colSymbol:        1,
+	colName:          15,
+	colVersion:       15,
+	colTap:           15,
+	colDescription:   30,
+	colInstalls:      10,
 	colSize:          8,
 	colInstalledDate: 10,
 	colStatus:        15,
@@ -54,7 +54,7 @@ func (c packageTableColumn) String() string {
 	case colSize:
 		return "Size"
 	case colInstalledDate:
-		return "Date"
+		return "Installed"
 	case colStatus:
 		return "Status"
 	default:
